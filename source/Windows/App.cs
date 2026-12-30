@@ -11,9 +11,9 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Pip Desktop")]
 [assembly: AssemblyProduct("Pip Desktop")]
-[assembly: AssemblyVersion("0.4.2.0")]
-[assembly: AssemblyFileVersion("0.4.2.0")]
-[assembly: AssemblyInformationalVersion("0.4.2-dev")]
+[assembly: AssemblyVersion("0.4.3.0")]
+[assembly: AssemblyFileVersion("0.4.3.0")]
+[assembly: AssemblyInformationalVersion("0.4.3-dev")]
 
 namespace PipDesktop {
     internal sealed class App {

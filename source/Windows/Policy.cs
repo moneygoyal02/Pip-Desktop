@@ -109,11 +109,18 @@ namespace PipDesktop {
             if (list.Count != 5) throw new InvalidDataException("Invalid site rules");
             return list.ToArray();
         }
-        internal static int Which(string address) {
+        internal static int Which(string address, bool viewerOnly = false) {
             if (String.IsNullOrEmpty(address) || address.Length > 4096 || address.Contains("\u2026")) return -1;
             int end = address.IndexOfAny(new char[]{'?', '#'});
             string path = end < 0 ? address : address.Substring(0, end);
             if (path.Length > 512 || path.Any(ch => ch < 33 || ch > 126 || ch == '\\')) return -1;
+            // A web dialog is eligible only on a validated Instagram Story.
+            // Match the first path component, never a link in a query or fragment.
+            if (viewerOnly) {
+                int start = path.IndexOf('/', path.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? 8 : 0);
+                if (start < 0 || !path.Substring(start).StartsWith("/stories/", StringComparison.Ordinal)) return -1;
+                return rules[0].IsMatch(path) ? 0 : -1;
+            }
             for (int i = 0; i < rules.Length; i++) if (rules[i].IsMatch(path)) return i;
             return -1;
         }

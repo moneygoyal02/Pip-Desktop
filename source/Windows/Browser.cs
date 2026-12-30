@@ -13,7 +13,7 @@ namespace PipDesktop {
         internal int Site, Count;
         internal double X, Y, Right, Scale;
         internal string Key, Button, Address;
-        internal bool Editing, PrivacyBlocked;
+        internal bool Editing, PrivacyBlocked, WebDialog;
         internal Func<Func<bool>,bool> Press;
         internal bool Identified {
             get {
@@ -25,7 +25,8 @@ namespace PipDesktop {
         internal bool Usable { get { return Press != null && Identified; } }
         internal bool SameIdentity(Snapshot b) {
             return b != null && Identified && b.Identified && Window == b.Window && Count == b.Count &&
-                Site == b.Site && Address == b.Address && Feeds.Which(Address) == Site && Key == b.Key &&
+                WebDialog == b.WebDialog && Site == b.Site && Address == b.Address &&
+                Feeds.Which(Address, WebDialog) == Site && Key == b.Key &&
                 Button == b.Button && Math.Abs(X - b.X) <= 2 && Math.Abs(Y - b.Y) <= 2;
         }
         internal bool SameTarget(Snapshot b) {
@@ -147,7 +148,8 @@ namespace PipDesktop {
             return result;
         }
         // Return 1 for an apparent editor, 0 for web content and -1 if unsure.
-        static int Focus(Shell shell) {
+        static int Focus(Shell shell, out bool webDialog) {
+            webDialog = false;
             if (!Active(shell.Window)) return -1;
             var item = AutomationElement.FocusedElement;
             if (item == null || item.Current.ProcessId != shell.Pid) return -1;
@@ -155,15 +157,29 @@ namespace PipDesktop {
             for (int i = 0; item != null && i < 24; i++) {
                 var prop = item.Current;
                 var k = prop.ControlType;
+                if (webDialog && prop.ProcessId != shell.Pid) return -1;
                 if (k == ControlType.Document) return editing ? 1 : 0;
-                if (k == ControlType.Window || k == ControlType.Menu || k == ControlType.TabItem ||
+                // Brave exposes an HTML dialog as a Window with no native
+                // handle. Require a web Document above it, then a Story URL.
+                // Never cross a real window, a second dialog or a process boundary.
+                if (k == ControlType.Window) {
+                    if (webDialog || prop.NativeWindowHandle != 0 || prop.FrameworkId != "Chrome" ||
+                        prop.ProcessId != shell.Pid) return -1;
+                    webDialog = true;
+                }
+                if (k == ControlType.Menu || k == ControlType.TabItem ||
                     k == ControlType.MenuItem || k == ControlType.TitleBar ||
                     k == ControlType.ToolBar) return -1;
                 if (k == ControlType.Edit || k == ControlType.ComboBox || prop.IsPassword) editing = true;
-                if (String.Equals(prop.ClassName, "Chrome_RenderWidgetHostHWND", StringComparison.Ordinal)) return editing ? 1 : 0;
+                if (String.Equals(prop.ClassName, "Chrome_RenderWidgetHostHWND", StringComparison.Ordinal))
+                    return webDialog ? -1 : (editing ? 1 : 0);
                 item = TreeWalker.ControlViewWalker.GetParent(item);
             }
             return -1;
+        }
+        static bool SameContentFocus(Shell shell, bool webDialog) {
+            bool currentDialog;
+            return Focus(shell, out currentDialog) == 0 && currentDialog == webDialog;
         }
         // Ask for the selected tab in one native call when available. Avoid
         // requesting the state of every tab for every active timer sample.
@@ -204,15 +220,19 @@ namespace PipDesktop {
                     cached = null;
                     return null;
                 }
-                int focus = Focus(shell);
+                bool webDialog;
+                int focus = Focus(shell, out webDialog);
                 if (focus < 0 || !current()) return null;
                 if (shell.Classic != null) {
                     string addr = shell.Classic.Address(shell.Window, current);
                     if (String.IsNullOrEmpty(addr)) return null;
-                    var candidate = shell.Classic.Read(shell.Window,shell.Pid,box,shell.Scale,Feeds.Which(addr),focus>0,addr);
+                    int classicSite = Feeds.Which(addr, webDialog);
+                    if (webDialog && classicSite < 0) return null;
+                    var candidate = shell.Classic.Read(shell.Window,shell.Pid,box,shell.Scale,classicSite,focus>0,addr);
                     if (candidate == null) cached = null;
                     if (candidate == null || !Active(shell.Window)) return null;
-                    if (fresh && (Focus(shell)!=0 || shell.Classic.Address(shell.Window, current)!=addr)) return null;
+                    candidate.WebDialog = webDialog;
+                    if (fresh && (!SameContentFocus(shell, webDialog) || shell.Classic.Address(shell.Window, current)!=addr)) return null;
                     return candidate;
                 }
                 var edit = shell.Omnibox.Current;
@@ -223,7 +243,8 @@ namespace PipDesktop {
                 if (!Active(shell.Window) || !current()) return null;
                 string address = ((ValuePattern)value).Current.Value;
                 if (String.IsNullOrEmpty(address)) return null;
-                int site = Feeds.Which(address);
+                int site = Feeds.Which(address, webDialog);
+                if (webDialog && site < 0) return null;
                 int count;
                 var tab = SelectedTab(shell.Strip, out count);
                 if (tab == null || tab.Current.ProcessId != shell.Pid || tab.Current.IsOffscreen) return null;
@@ -232,6 +253,7 @@ namespace PipDesktop {
                 if (pos.IsEmpty || pos.Top > box.Top + 58 * scale || pos.Height > 70 * scale || pos.Width < 15 * scale) return null;
                 var snap = new Snapshot {
                     Window = shell.Window, Scale = scale, Count = count, Site = site, Editing = focus > 0,
+                    WebDialog = webDialog,
                     Key = shell.Pid + "/" + shell.Window.ToInt64() + "/" + KeyOf(tab),
                     Right = box.Right, X = pos.Right - 13 * scale, Y = pos.Top + pos.Height * 0.5,
                     Button = "", Address = site >= 0 ? address : null
@@ -261,7 +283,7 @@ namespace PipDesktop {
                 if (fresh) {
                     // The user can switch tabs or start typing during an accessibility
                     // scan. Require a consistent address and selected tab at its end.
-                    if (Focus(shell) != 0 || !Active(shell.Window) ||
+                    if (!SameContentFocus(shell, webDialog) || !Active(shell.Window) ||
                         !Object.Equals(tab.GetCurrentPropertyValue(SelectionItemPattern.IsSelectedProperty, true), true) ||
                         !shell.Omnibox.TryGetCurrentPattern(ValuePattern.Pattern, out value) ||
                         !Active(shell.Window) || !current() || ((ValuePattern)value).Current.Value != address ||

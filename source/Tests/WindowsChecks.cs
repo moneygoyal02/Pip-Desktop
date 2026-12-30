@@ -100,6 +100,74 @@ namespace PipDesktop {
                 Check(!state.Close && state.Done == (i==15),"nudge never arms an action or completes early");
             }
         }
+        static void InstagramStories() {
+            const string first = "https://www.instagram.com/stories/pip.test_1/3456789012345678910/";
+            const string next = "instagram.com/stories/pip.test_1/3456789012345678911/?source=tray";
+            const string other = "instagram.com/stories/another_user/3456789012345678912";
+            const string highlight = "www.instagram.com/stories/highlights/17876543210987654/";
+            foreach (string url in new[] {
+                first, next, other, highlight, "instagram.com/stories/pip.test_1/",
+                "https://m.instagram.com/stories/_a/123456789/#play",
+                "instagram.com/stories/User_28", "WWW.INSTAGRAM.COM/stories/a/1",
+                "https://instagram.com/stories/highlights/17876543210987654?igsh=example"
+            }) Check(Feeds.Which(url)==0, "missing Instagram viewer " + url);
+
+            Check(Feeds.Which(first, true)==0 && Feeds.Which(highlight, true)==0, "embedded Story viewer");
+            foreach (string path in new[] {
+                "instagram.com/", "instagram.com/p/stories/", "instagram.com/reels/", "instagram.com/direct/",
+                "instagram.com/?next=/stories/user/1", "instagram.com/#/stories/user/1", "instagram.com/stories/create/",
+                "instagram.com/stories/invalid/12/delete/", "https://example.test/stories/pip/1234/", "x.com/home"
+            }) Check(Feeds.Which(path,true)<0, "unrelated dialog: " + path);
+
+            // Only viewing routes count. Never use a wildcard for stories/.
+            foreach (string path in new[] {
+                "", "highlights/", "highlights/edit/", "highlights/12/edit/", "archive/",
+                "create/", "create/1234/", "edit/", "upload/", "drafts/", "settings/",
+                "camera/", "DIRECT/", "accounts/", "share/", "user/reply/", "user/123/reply/",
+                "user/abc/", "user/123abc/", "user/0/", "user/123456789012345678901/",
+                "user../123/", ".bad/123/", "bad./123/", "a..b/123/", "a-b/123/",
+                "a%2Fb/123/", "abcdefghijklmnopqrstuvwxyz12345/123/", "/user/123/"
+            }) Check(Feeds.Which("instagram.com/stories/"+path)<0, "not a viewer: " + path);
+            Check(Feeds.Which("instagram.com.evil.test/stories/pip/123/")<0, "lookalike Story host");
+            Check(Feeds.Which("instagram.com/direct/t/123/?next=/stories/pip/123/")<0, "Story in a DM link");
+            Check(Feeds.Which("instagram.com/create/story/")<0, "Story composer");
+
+            // Drive the real matching and timing code together, not just a site ID.
+            var config = new Settings { Seconds=15, Feeds=1, Close=true, Scope=Access.Regular };
+            var clock = new Clocks();
+            Indication state = null;
+            for (int second=0; second<=15; second++) {
+                string url = second<6 ? "instagram.com/" : second<8 ? first : second<10 ? next :
+                    second<12 ? other : second<14 ? highlight : "instagram.com/pip.test_1/";
+                state = clock.Tick("same-tab", Feeds.Which(url), "close", true, config, second);
+                Check(state!=null && state.Seconds==Math.Max(1,15-second) && state.Close &&
+                    state.Walk==(second>=7) && state.Done==(second==15), "feed/Story continuity: " + second);
+            }
+            Check(clock.Tick("separate-tab", Feeds.Which(first), "close", true, config, 15).Seconds==15,
+                "independent Story tab");
+            clock.Clear();
+            for (int second=0; second<=15; second++) {
+                state = clock.Tick("viewer", Feeds.Which(second<10 ? "instagram.com" : first), "close", true, config, second);
+            }
+            Check(state!=null && state.Done && state.Close, "finish in Stories without restarting the walk");
+            var before = Example();
+            var after = Example();
+            before.Address = after.Address = first;
+            Check(before.SameIdentity(after), "stable Story can be reverified");
+            after.WebDialog = true;
+            Check(!before.SameIdentity(after), "changed dialog cancels final verification");
+            before.WebDialog = true;
+            Check(before.SameIdentity(after), "verified Story dialog");
+            after.Address = next;
+            Check(!before.SameIdentity(after), "auto-advance invalidates a stale close");
+            clock.OnEdit("viewer", Feeds.Which(first), 16);
+            state = clock.Tick("viewer", Feeds.Which(next), "close", true, config, 17);
+            Check(state!=null && !state.Close && !state.Done, "Story reply blocks closing");
+            Check(clock.Tick("viewer", Feeds.Which("instagram.com/direct/inbox/"), "close", true, config, 18)==null,
+                "DM from Story ends the visit");
+            Check(clock.Tick("viewer", Feeds.Which(other), "close", true, config, 19).Seconds==15,
+                "fresh timer after an excluded route");
+        }
         static void AccessChecks() {
             Check(new Settings().Scope == Access.Unset, "no default authority");
             Check(!Settings.Decode(new[] {"15", "1"}).Allowed, "two-line legacy preferences");
@@ -253,6 +321,7 @@ namespace PipDesktop {
                 t.Clear();
                 for (int i=0; i<15;i++) state = t.Tick("first",0,"x",true,config,i);
                 Check(!t.Tick("first",0,"new",true,config,15).Done,"new button cancels pending close");
+                InstagramStories();
                 AccessChecks();
                 PanelChecks();
                 Console.WriteLine(count + " timer, matching, safety and settings checks passed.");

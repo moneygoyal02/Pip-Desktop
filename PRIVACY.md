@@ -1,6 +1,6 @@
 # Pip Desktop: privacy and permissions
 
-This note describes the **0.4.2 development source**, not an independent audit or a promise about future versions. It is not a browser extension.
+This note describes the **0.4.3 development source**, not an independent audit or a promise about future versions. It is not a browser extension.
 
 ## Your choice
 
@@ -12,7 +12,7 @@ This note describes the **0.4.2 development source**, not an independent audit o
 ## What the app reads
 
 - While running, Pip checks which app is in front. For supported Brave or Chrome windows it examines window and toolbar controls using OS accessibility interfaces. Depending on scope, it can request the displayed address, tab selection, control roles and positions. It has to classify the address even when it turns out not to match. Disabling a feed prevents timing that feed, not address classification.
-- Controls and focus roles are used to avoid acting while editing. The application does not deliberately collect page text, field contents, credentials, clipboard contents, screenshots, microphone input or keystrokes. It does not need Screen Recording, Input Monitoring, a browser debugging port or a browser extension.
+- Controls and focus roles are used to avoid acting while editing. For Instagram Stories and Highlights, Pip can recognize a viewer embedded in the page using its address and the roles of the focused control and its parents. It does not need Story media or replies. The application does not deliberately collect page text, field contents, credentials, clipboard contents, screenshots, microphone input or keystrokes. It does not need Screen Recording, Input Monitoring, a browser debugging port or a browser extension.
 - On Windows this uses UI Automation and, on some Chrome versions, Microsoft Active Accessibility and IAccessible2 at normal user privileges. The older Chrome compatibility path uses the address field label and close-button label, not page text or tab titles. On Mac, Accessibility is powerful: it allows reading and controlling interfaces beyond this use case. Approve it only for a build you trust. If permission is denied or revoked, use settings or quit; no simulated clicks substitute for the missing permission.
 
 ## What stays on the device

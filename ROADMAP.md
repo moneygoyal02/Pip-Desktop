@@ -13,11 +13,16 @@ Each row is a proposed milestone, not a shipping claim. Keep each browser adapte
 | v0.4.0 | Freeze the original standalone preview, separate from the extension. | Compare the 25 archived files byte for byte. Tag the import, not the development tree. Keep old installers out of Git. |
 | v0.4.1 | Reduce idle work and strengthen consent. Reproduce former timer bugs on Brave and Chrome first. | No periodic feed sampling while paused, no animation timer while hidden, at most one in-flight inspection, fresh opt-in before closing. Windows and Mac must pass their own tests. |
 | v0.4.2 | Remember one-time address permission and move revocation to Privacy. Keep closing session-only. | No implicit grants during upgrades. Verify default skips before address reads, revocation, persistence and restricted coverage in each browser on both platforms. |
+| v0.4.3 | Preserve the Instagram timer when moving from the feed to Stories and Highlights. | Test same-tab advances on both platforms, including the visible warning, safe handling of replies, separate tabs and last-second target changes. |
 | v0.5.0-alpha.1 | Separate native discovery from timer policy. Port Brave and Chrome to that interface. Add **Edge**, Windows first, then Mac. | First read-only detection, then reminder, then a verified close in disposable profiles. No regression in existing browsers. |
 | v0.5.0-alpha.2 | Investigate **Firefox** independently on Windows and Mac and **Safari** on Mac. | Record field role, stable tab identity, selected state and close action per browser. No shortcut or guessed click when an action is unavailable. |
 | v0.5.0-alpha.3 | Test **Opera, Opera GX, Vivaldi** and evaluate **Arc** and vertical layouts as independent cases. | Chromium lineage is not proof of compatibility. Ship only the demonstrated capability on each OS. Leave unsupported layouts off. |
 | v0.5.0-beta.1 | Small opt-in pilot, battery measurements, accessibility and clean uninstall tests. | Publish the compatibility table, limitations, local privacy notice, regression results and a rollback procedure. Resolve every wrong-tab or unexpected-close defect before expansion. |
 | v0.5.0 | Signed public release for the combinations that pass. | Verify publisher identity, clean installations, versioned releases, checksums and launch on clean machines. If a combination fails, withhold that feature, not its guardrails. |
+
+### Preview checkpoint · 0.4.3-dev
+
+The Windows route and timer checks and isolated Story tests in Brave and Chrome passed. Test the real viewer on both platforms before release, including keyboard navigation, manual and automatic advances, reply focus and returning to the feed. Synthetic pages do not establish how Instagram exposes focus in a signed-in session.
 
 ### Preview checkpoint · 0.4.2-dev
 

@@ -26,7 +26,7 @@ static PipScope readScope(void) {
 }
 static NSArray *rules;
 static int limits[] = {15,30,60,120,300,600,900};
-static int siteOf(NSString *url) {
+static int siteOf(NSString *url, BOOL viewerOnly) {
     if (!url || !url.length || url.length>4096 || [url containsString:@"\u2026"]) return -1;
     NSString *base = [[url componentsSeparatedByString:@"?"] firstObject];
     NSString *path = [[base componentsSeparatedByString:@"#"] firstObject];
@@ -35,7 +35,14 @@ static int siteOf(NSString *url) {
         unichar c = [path characterAtIndex:i];
         if (c<33 || c>126 || c=='\\') return -1;
     }
-    for (NSUInteger i=0; i<rules.count; i++) {
+    // A dialog inside web content is eligible only on the validated Story
+    // route. A query, fragment or later path component is not a viewer.
+    if (viewerOnly) {
+        NSArray *parts = [path componentsSeparatedByString:@"/"];
+        NSUInteger first = [[path lowercaseString] hasPrefix:@"https://"] ? 3 : 1;
+        if (parts.count<=first || ![[parts objectAtIndex:first] isEqualToString:@"stories"]) return -1;
+    }
+    for (NSUInteger i=0; i<(viewerOnly ? 1 : rules.count); i++) {
         NSRegularExpression *rule = [rules objectAtIndex:i];
         if ([rule numberOfMatchesInString:path options:0 range:NSMakeRange(0,path.length)]) return (int)i;
     }
@@ -97,7 +104,7 @@ static BOOL bounds(id obj, CGRect *box) {
     id win, tab, button;
     NSString *address;
     double x, y, left;
-    BOOL editing, privacyBlocked;
+    BOOL editing, privacyBlocked, webDialog;
 }
 @end
 @implementation Reading @end
@@ -157,15 +164,20 @@ static BOOL bounds(id obj, CGRect *box) {
     }
 }
 @end
-static int contentFocus(id app) {
+static int contentFocus(id app, BOOL *webDialog) {
+    *webDialog = NO;
     id f = getAttr(app,@"AXFocusedUIElement");
     BOOL input = NO;
     for (int depth=0; depth<25 && node(f); depth++) {
         NSString *role = getAttr(f,@"AXRole");
         if ([role isEqualToString:@"AXWebArea"]) return input ? 1 : 0;
         if (!role || [role isEqualToString:@"AXWindow"] || [role isEqualToString:@"AXToolbar"] ||
-            [role isEqualToString:@"AXTabGroup"] || [role isEqualToString:@"AXSheet"] ||
-            [getAttr(f,@"AXSubrole") isEqualToString:@"AXDialog"]) return -1;
+            [role isEqualToString:@"AXTabGroup"] || [role isEqualToString:@"AXSheet"]) return -1;
+        if ([getAttr(f,@"AXSubrole") isEqualToString:@"AXDialog"]) {
+            // Only a single group below the web area, never an app window or sheet.
+            if (*webDialog || ![role isEqualToString:@"AXGroup"]) return -1;
+            *webDialog = YES;
+        }
         if ([role isEqualToString:@"AXTextField"] || [role isEqualToString:@"AXTextArea"] ||
             [role isEqualToString:@"AXComboBox"]) input = YES;
         f = getAttr(f,@"AXParent");
@@ -195,7 +207,8 @@ static Reading *inspect(pid_t process, BOOL verifying, PipScope scope, int *epoc
         skipped->privacyBlocked = YES;
         return skipped;
     }
-    int focus = contentFocus(app);
+    BOOL webDialog;
+    int focus = contentFocus(app, &webDialog);
     if (focus<0 || flag(scan->field,@"AXFocused") || !same(win,getAttr(app,@"AXFocusedWindow")) ||
         process != frontBrowser() || __atomic_load_n(epoch,__ATOMIC_SEQ_CST) != version) return nil;
     id value = getAttr(scan->field,@"AXValue");
@@ -231,7 +244,9 @@ static Reading *inspect(pid_t process, BOOL verifying, PipScope scope, int *epoc
     r->tab = selected;
     r->left = scan->windowBox.origin.x;
     r->count = tabs.count;
-    r->site = siteOf(value);
+    r->webDialog = webDialog;
+    r->site = siteOf(value, webDialog);
+    if (webDialog && r->site<0) return nil;
     r->editing = focus>0;
     r->x = region.origin.x + region.size.width - 14;
     r->y = region.origin.y + 0.5*region.size.height;
@@ -261,7 +276,9 @@ static Reading *inspect(pid_t process, BOOL verifying, PipScope scope, int *epoc
         if (!same(win,getAttr(app,@"AXFocusedWindow")) || process != frontBrowser() ||
             __atomic_load_n(epoch,__ATOMIC_SEQ_CST) != version) return nil;
         id endValue = getAttr(scan->field,@"AXValue");
-        if (contentFocus(app)!=0 || !same(win,getAttr(app,@"AXFocusedWindow")) ||
+        BOOL currentDialog;
+        if (contentFocus(app, &currentDialog)!=0 || currentDialog!=webDialog ||
+            !same(win,getAttr(app,@"AXFocusedWindow")) ||
             ![endValue isKindOfClass:[NSString class]] || ![value isEqualToString:endValue] ||
             !(flag(selected,@"AXSelected") || flag(selected,@"AXValue")) ||
             flag(scan->field,@"AXFocused") || !AXIsProcessTrusted()) return nil;
@@ -270,7 +287,8 @@ static Reading *inspect(pid_t process, BOOL verifying, PipScope scope, int *epoc
 }
 static BOOL canPress(Reading *a, Reading *b) {
     return a && b && a->site>=0 && a->site==b->site && a->pid==b->pid && !a->editing && !b->editing &&
-        a->count>1 && a->count==b->count && [a->address isEqualToString:b->address] && same(a->win,b->win) &&
+        a->webDialog==b->webDialog && a->count>1 && a->count==b->count &&
+        [a->address isEqualToString:b->address] && same(a->win,b->win) &&
         same(a->tab,b->tab) && same(a->button,b->button) && absD(a->x-b->x)<=2 && absD(a->y-b->y)<=2;
 }
 

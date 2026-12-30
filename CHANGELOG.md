@@ -1,6 +1,17 @@
 # Pip Desktop changes
 
-## Unreleased · 0.4.2-dev
+## Unreleased · 0.4.3-dev
+
+- Count Instagram Stories and Highlights as Instagram viewing. Keep the same timer when the selected tab moves between the feed, a profile and successive Stories. Ignore links to Stories in other pages’ queries and continue to exclude direct messages, upload and edit routes.
+- Recognize a Story viewer that the browser exposes as a dialog inside the page. Keep the native window and editing checks, and compare the dialog state as well as the address and tab before closing. No new permissions or saved data.
+
+### Development verification
+
+- 216 Windows checks passed. The previous rules failed the Story regression. The executable extracted from the per-user installer matched the compiled build; no installation or upgrade was run.
+- In disposable Windows Brave 159 and Chrome 139 profiles with local test pages, the countdown survived five same-tab navigation steps including a Highlight. The selected test tab closed at 15.25 s and 15.30 s respectively; the other tab remained. A separate focused reply check blocked closing. The harness supplied the test window and focused UI elements. Live Instagram, actual foreground behavior and overlay visibility still require manual testing.
+- Cross-compiled for Intel and Apple silicon and checked local ad-hoc code and resource hashes. No native Mac runtime test, publisher signature or notarization.
+
+## Previous development preview · 0.4.2-dev
 
 - Ask once for local address checks and remember both acceptance and refusal. Removed the repeating checkbox from the timer. Added Privacy to the timer and tray/menu with revocation, an optional broader scope and a way back without saving. Start is always explicit. Upgrading from older preferences does not grant consent.
 - Check native toolbar markers before requesting a window’s address. Skip unknown windows by default and explain the possibility of both missed and misidentified windows. The broader option explicitly includes private windows. No new browser family.
