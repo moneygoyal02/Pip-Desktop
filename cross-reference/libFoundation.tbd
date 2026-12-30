@@ -1,0 +1,9 @@
+--- !tapi-tbd
+tbd-version: 4
+targets: [ x86_64-macos, arm64-macos ]
+install-name: '/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation'
+current-version: 1.0.0
+exports:
+  - targets: [ x86_64-macos, arm64-macos ]
+    symbols: [ '_OBJC_CLASS_$_NSObject', '_OBJC_METACLASS_$_NSObject', '_OBJC_CLASS_$_NSString', '_OBJC_METACLASS_$_NSString', '_OBJC_CLASS_$_NSArray', '_OBJC_METACLASS_$_NSArray', '_OBJC_CLASS_$_NSMutableArray', '_OBJC_METACLASS_$_NSMutableArray', '_OBJC_CLASS_$_NSBundle', '_OBJC_METACLASS_$_NSBundle', '_OBJC_CLASS_$_NSRegularExpression', '_OBJC_METACLASS_$_NSRegularExpression', '_OBJC_CLASS_$_NSProcessInfo', '_OBJC_METACLASS_$_NSProcessInfo', '_OBJC_CLASS_$_NSUserDefaults', '_OBJC_METACLASS_$_NSUserDefaults', '_OBJC_CLASS_$_NSTimer', '_OBJC_METACLASS_$_NSTimer', '_OBJC_CLASS_$_NSThread', '_OBJC_METACLASS_$_NSThread', '_OBJC_CLASS_$_NSNumber', '_OBJC_METACLASS_$_NSNumber', '_OBJC_CLASS_$_NSDictionary', '_OBJC_METACLASS_$_NSDictionary' ]
+...

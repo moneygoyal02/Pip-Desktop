@@ -1,0 +1,189 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
+using Forms = System.Windows.Forms;
+
+[assembly: AssemblyTitle("Pip Desktop")]
+[assembly: AssemblyProduct("Pip Desktop")]
+[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyFileVersion("0.4.0.0")]
+
+namespace PipDesktop {
+    internal sealed class App {
+        [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+        readonly Stopwatch timer = Stopwatch.StartNew();
+        readonly Clocks clocks = new Clocks();
+        readonly Panel panel;
+        readonly Walker walker;
+        readonly DispatcherTimer pulse = new DispatcherTimer();
+        readonly Forms.NotifyIcon tray;
+        readonly Forms.ToolStripMenuItem status, snooze;
+        readonly Application app;
+        Settings settings;
+        double sleepUntil;
+        bool running, wasStarted, checking, quitting;
+        volatile int epoch;
+        int ping;
+        double Now() { return timer.Elapsed.TotalSeconds; }
+
+        App(Application application) {
+            app = application;
+            settings = Settings.Read();
+            panel = new Panel(settings);
+            app.MainWindow = panel.Window;
+            walker = new Walker(Now);
+            var menu = new Forms.ContextMenuStrip();
+            status = new Forms.ToolStripMenuItem("Pip · Ready") { Enabled = false };
+            menu.Items.Add(status);
+            menu.Items.Add("Settings and pause", null, delegate { Show(); });
+            snooze = new Forms.ToolStripMenuItem("Snooze 5 minutes");
+            snooze.Click += delegate {
+                if (!running) return;
+                ++epoch;
+                sleepUntil = sleepUntil > Now() ? 0 : Now() + 300;
+                clocks.Clear();
+                walker.Stop();
+                Label(sleepUntil > Now() ? "Snoozed" : "Watching selected feeds");
+            };
+            menu.Items.Add(snooze);
+            menu.Items.Add(new Forms.ToolStripSeparator());
+            menu.Items.Add("Quit Pip", null, delegate { Exit(); });
+            tray = new Forms.NotifyIcon {
+                Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location),
+                ContextMenuStrip = menu, Text = "Pip · Ready", Visible = true
+            };
+            tray.MouseClick += delegate(object sender, Forms.MouseEventArgs e) {
+                if (e.Button == Forms.MouseButtons.Left) Show();
+            };
+            panel.Quit.Click += delegate { Exit(); };
+            panel.Apply = delegate(Settings value) {
+                ++epoch;
+                if (!settings.Matches(value)) clocks.Clear();
+                settings = value;
+                bool saved = settings.Save();
+                sleepUntil = 0;
+                running = wasStarted = true;
+                panel.Window.Hide();
+                Label("Watching selected feeds");
+                tray.ShowBalloonTip(2500, "Pip is on", saved ? "Find Pip in the tray for settings, pause or snooze." :
+                    "Settings could not be saved. This session still works.", Forms.ToolTipIcon.Info);
+            };
+            panel.Window.Closing += delegate(object sender, System.ComponentModel.CancelEventArgs args) {
+                if (!quitting) {
+                    args.Cancel = true;
+                    app.Dispatcher.BeginInvoke(new Action(Exit));
+                }
+            };
+            pulse.Interval = TimeSpan.FromMilliseconds(225);
+            pulse.Tick += delegate { Poll(); };
+            app.Exit += delegate { tray.Visible = false; tray.Dispose(); };
+            Label("Ready");
+            pulse.Start();
+        }
+        internal void Show() {
+            ++epoch;
+            running = false;
+            clocks.Pause();
+            walker.Stop();
+            panel.Populate(settings, wasStarted);
+            if (!panel.Window.IsVisible) panel.Window.Show();
+            panel.Window.WindowState = WindowState.Normal;
+            panel.Window.Activate();
+            Label(wasStarted ? "Paused" : "Ready");
+        }
+        void Exit() {
+            if (quitting) return;
+            quitting = true;
+            running = false;
+            ++epoch;
+            pulse.Stop();
+            walker.Stop();
+            app.Shutdown();
+        }
+        void Label(string text) {
+            text = "Pip · " + text;
+            if (tray.Text != text) { tray.Text = text; status.Text = text; }
+            snooze.Enabled = running;
+            snooze.Text = sleepUntil > Now() ? "End snooze" : "Snooze 5 minutes";
+        }
+        void Suspend(string text) {
+            clocks.Pause();
+            walker.Stop();
+            Label(text);
+        }
+        async void Poll() {
+            if (Interlocked.Exchange(ref ping, 0) != 0) { Show(); return; }
+            if (!running || checking || quitting) return;
+            if (sleepUntil > Now()) {
+                Label("Snoozed · " + (int)Math.Ceiling(sleepUntil - Now()) + "s");
+                return;
+            }
+            int version = epoch;
+            checking = true;
+            try {
+                double before = Now();
+                var tab = await Task.Run(() => Browser.Read(false));
+                if (epoch != version || !running) return;
+                if (tab == null || !Browser.Active(tab.Window) || Now()-before > 0.95) {
+                    Suspend("Waiting for a focused feed");
+                    return;
+                }
+                if (!settings.Enabled(tab.Site)) {
+                    clocks.Complete(tab.Key);
+                    if (!walker.ComingBack) walker.Stop();
+                    Label("Watching selected feeds");
+                    return;
+                }
+                if (tab.Editing) {
+                    clocks.OnEdit(tab.Key, tab.Site, Now());
+                    Suspend("Editing · timer paused");
+                    return;
+                }
+                var step = clocks.Tick(tab.Key, tab.Site, tab.Button, tab.Usable, settings, Now());
+                Label(Settings.Sites[tab.Site] + " · " + step.Seconds + "s · " + (step.Close ? "Close" : "Nudge"));
+                if (!step.Walk) {
+                    if (!walker.ComingBack) walker.Stop();
+                    return;
+                }
+                walker.Update(tab, step);
+                if (!step.Done) return;
+                bool armed = step.Close && walker.VisibleForClose();
+                clocks.Complete(tab.Key);
+                bool pressed = false;
+                if (armed) {
+                    double end = Now();
+                    pressed = await Task.Run(() => Browser.PressIfSame(tab,
+                        () => epoch == version && Now() - end < 0.7));
+                }
+                if (epoch != version) return;
+                walker.Return();
+                Label(pressed ? "Back to it" : (step.Close ? "Close skipped · tab not verified" : "Take a break"));
+            } catch (Exception) {
+                if (epoch == version) Suspend("Waiting for a compatible tab");
+            } finally { checking = false; }
+        }
+        [STAThread]
+        public static int Main() {
+            try { SetProcessDpiAwarenessContext(new IntPtr(-4)); }
+            catch (EntryPointNotFoundException) { }
+            bool single;
+            using (var wake = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\PipDesktop.Standalone.040", out single)) {
+                if (!single) { wake.Set(); return 0; }
+                var application = new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
+                var client = new App(application);
+                var listener = ThreadPool.RegisterWaitForSingleObject(wake,
+                    delegate { Interlocked.Exchange(ref client.ping, 1); }, null, Timeout.Infinite, false);
+                client.panel.Window.Show();
+                application.Run();
+                listener.Unregister(null);
+                return 0;
+            }
+        }
+    }
+}

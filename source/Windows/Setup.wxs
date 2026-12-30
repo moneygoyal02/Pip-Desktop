@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Pip Desktop" Language="1033" Version="0.4.0" Manufacturer="Pip Desktop"
+           UpgradeCode="54B83F97-382C-4D28-B659-7CD7425DDBC2">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited"
+             Description="Pip Desktop - local focus timer for Brave and Chrome"/>
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Pip Desktop is already installed."/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
+    <Icon Id="Pip.ico" SourceFile="source\Windows\Pip.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="Pip.ico"/>
+    <Property Id="ARPNOMODIFY" Value="1"/>
+    <Property Id="DefaultUIFont" Value="AppFont"/>
+    <Property Id="NETFX48">
+      <RegistrySearch Id="NetFrameworkVersion" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"
+                      Name="Release" Type="raw" Win64="no"/>
+    </Property>
+    <Condition Message="Pip needs Windows 10 or later with Microsoft .NET Framework 4.8. Please check Windows Update.">
+      Installed OR (VersionNT &gt;= 603 AND NETFX48 &gt;= "#528040")
+    </Condition>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="INSTALLDIR" Name="PipDesktop">
+          <Component Id="PipApplication" Guid="2082E7A5-6A74-46C2-AC19-F6E3915CA5BD">
+            <File Id="PipExe" Source="Pip.exe" Name="Pip.exe"/>
+            <RemoveFile Id="CleanSettings" Name="settings.txt" On="uninstall"/>
+            <RemoveFolder Id="RemovePipDirectory" On="uninstall"/>
+            <RegistryValue Root="HKCU" Key="Software\PipDesktop" Name="CurrentVersion" Type="string" Value="[ProductVersion]" KeyPath="yes"/>
+          </Component>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="StartShortcut" Guid="D4399F6B-F95B-4895-A79D-049DC4902839">
+          <Shortcut Id="PipMenuShortcut" Name="Pip Desktop" Target="[INSTALLDIR]Pip.exe" WorkingDirectory="INSTALLDIR"
+                    Description="Your local focus timer for Brave and Chrome" Icon="Pip.ico"/>
+          <RegistryValue Root="HKCU" Key="Software\PipDesktop" Name="StartMenu" Type="integer" Value="1" KeyPath="yes"/>
+        </Component>
+      </Directory>
+    </Directory>
+    <Feature Id="Main" Level="1" Title="Pip Desktop">
+      <ComponentRef Id="PipApplication"/>
+      <ComponentRef Id="StartShortcut"/>
+    </Feature>
+    <Binary Id="PipArt" SourceFile="source\Windows\Setup.bmp"/>
+    <UIRef Id="WixUI_Common"/>
+    <UI>
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Segoe UI" Size="9"/>
+      <TextStyle Id="WixUI_Font_Title" FaceName="Segoe UI" Size="9" Bold="yes"/>
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Segoe UI" Size="12"/>
+      <DialogRef Id="ErrorDlg"/>
+      <DialogRef Id="FilesInUse"/>
+      <DialogRef Id="MsiRMFilesInUse"/>
+      <DialogRef Id="FatalError"/>
+      <DialogRef Id="UserExit"/>
+      <DialogRef Id="ProgressDlg"/>
+      <DialogRef Id="PrepareDlg"/>
+      <DialogRef Id="ResumeDlg"/>
+      <TextStyle Id="AppFont" FaceName="Segoe UI" Size="9"/>
+      <TextStyle Id="AppHeading" FaceName="Segoe UI" Size="16" Bold="yes" Red="18" Green="59" Blue="57"/>
+      <TextStyle Id="AppNote" FaceName="Segoe UI" Size="9" Bold="yes" Red="10" Green="108" Blue="86"/>
+      <Dialog Id="ConfirmPip" Width="335" Height="203" Title="Pip Desktop Setup">
+        <Control Id="Art" Type="Bitmap" X="0" Y="0" Width="335" Height="64" Text="PipArt" TabSkip="yes"/>
+        <Control Id="Title" Type="Text" X="16" Y="72" Width="306" Height="22" Text="{\AppHeading}Install Pip Desktop"/>
+        <Control Id="Intro" Type="Text" X="16" Y="101" Width="306" Height="28" Text="A local timer for Brave and Chrome. No extension or account needed. Pip starts in reminder mode and closes tabs only if you opt in."/>
+        <Control Id="Scope" Type="Text" X="16" Y="136" Width="306" Height="23" Text="{\AppNote}For your Windows account only. No automatic startup."/>
+        <Control Id="Line" Type="Line" X="0" Y="162" Width="335" Height="1"/>
+        <Control Id="Install" Type="PushButton" Text="Install" X="171" Y="173" Width="72" Height="20" Default="yes">
+          <Publish Event="EndDialog" Value="Return">1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" Text="Cancel" X="250" Y="173" Width="70" Height="20" Cancel="yes">
+          <Publish Event="EndDialog" Value="Exit">1</Publish>
+        </Control>
+      </Dialog>
+      <Dialog Id="InstalledPip" Width="335" Height="203" Title="Pip Desktop Setup">
+        <Control Id="Art" Type="Bitmap" X="0" Y="0" Width="335" Height="64" Text="PipArt" TabSkip="yes"/>
+        <Control Id="Title" Type="Text" X="16" Y="72" Width="306" Height="23" Text="{\AppHeading}Ready to go"/>
+        <Control Id="Next" Type="Text" X="16" Y="102" Width="306" Height="22" Text="{\AppNote}Start menu  &gt;  Pip Desktop  &gt;  Start Pip"/>
+        <Control Id="Help" Type="Text" X="16" Y="124" Width="306" Height="32" Text="Turn off the old Pip extension if you have it. After starting the timer, use the Pip tray icon for pause, settings and snooze."/>
+        <Control Id="Line" Type="Line" X="0" Y="162" Width="335" Height="1"/>
+        <Control Id="Finish" Type="PushButton" Text="Finish" X="249" Y="173" Width="71" Height="20" Default="yes" Cancel="yes">
+          <Publish Event="EndDialog" Value="Return">1</Publish>
+        </Control>
+      </Dialog>
+      <InstallUISequence>
+        <Show Dialog="ConfirmPip" Before="ProgressDlg">NOT Installed</Show>
+        <Show Dialog="InstalledPip" OnExit="success">NOT Installed</Show>
+      </InstallUISequence>
+      <AdminUISequence>
+        <Show Dialog="InstalledPip" OnExit="success">1</Show>
+      </AdminUISequence>
+    </UI>
+  </Product>
+</Wix>
