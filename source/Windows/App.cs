@@ -11,9 +11,9 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Pip Desktop")]
 [assembly: AssemblyProduct("Pip Desktop")]
-[assembly: AssemblyVersion("0.4.1.0")]
-[assembly: AssemblyFileVersion("0.4.1.0")]
-[assembly: AssemblyInformationalVersion("0.4.1-dev")]
+[assembly: AssemblyVersion("0.4.2.0")]
+[assembly: AssemblyFileVersion("0.4.2.0")]
+[assembly: AssemblyInformationalVersion("0.4.2-dev")]
 
 namespace PipDesktop {
     internal sealed class App {
@@ -51,6 +51,7 @@ namespace PipDesktop {
             status = new Forms.ToolStripMenuItem("Pip · Ready") { Enabled = false };
             menu.Items.Add(status);
             menu.Items.Add("Settings and pause", null, delegate { Show(); });
+            menu.Items.Add("Privacy…", null, delegate { Show(); panel.ShowPrivacy(); });
             snooze = new Forms.ToolStripMenuItem("Snooze 5 minutes");
             snooze.Click += delegate {
                 if (!running) return;
@@ -72,8 +73,24 @@ namespace PipDesktop {
                 if (e.Button == Forms.MouseButtons.Left) Show();
             };
             panel.Quit.Click += delegate { Exit(); };
+            panel.StoreAccess = delegate(Access scope) {
+                if (quitting || (scope != Access.Off && !Privacy.Enabled(scope))) return false;
+                // Invalidate queued reads and any in-flight close before changing authority.
+                ++epoch;
+                running = false;
+                pulse.Stop();
+                walker.Stop();
+                clocks.Clear();
+                sleepUntil = 0;
+                settings.Close = false;
+                settings.Scope = scope;
+                bool saved = settings.Save();
+                if (!saved) settings.Scope = Access.Unset;
+                Label(settings.Allowed ? (wasStarted ? "Paused" : "Ready") : "Address checks off");
+                return saved;
+            };
             panel.Apply = delegate(Settings value) {
-                if (quitting || panel.Consent.IsChecked != true || value.Feeds == 0) return;
+                if (quitting || panel.InPrivacy || !settings.Allowed || value.Scope != settings.Scope || value.Feeds == 0) return;
                 ++epoch;
                 if (!settings.Matches(value)) clocks.Clear();
                 settings = value;
@@ -94,7 +111,7 @@ namespace PipDesktop {
             };
             pulse.Tick += delegate { Poll(); };
             app.Exit += delegate { tray.Visible = false; tray.Dispose(); };
-            Label("Ready");
+            Label(settings.Allowed ? "Ready" : "Address checks off");
         }
         void Schedule(bool activeFeed) {
             int ms = Sampling.DelayMs(running && !quitting, activeFeed, sleepUntil - Now());
@@ -117,7 +134,7 @@ namespace PipDesktop {
             if (!panel.Window.IsVisible) panel.Window.Show();
             panel.Window.WindowState = WindowState.Normal;
             panel.Window.Activate();
-            Label(wasStarted ? "Paused" : "Ready");
+            Label(settings.Allowed ? (wasStarted ? "Paused" : "Ready") : "Address checks off");
         }
         void Exit() {
             if (quitting) return;
@@ -140,7 +157,7 @@ namespace PipDesktop {
             Label(text);
         }
         async void Poll() {
-            if (!running || checking || quitting) return;
+            if (!running || checking || quitting || !settings.Allowed) return;
             if (sleepUntil > Now()) {
                 Schedule(false);
                 return;
@@ -150,8 +167,13 @@ namespace PipDesktop {
             checking = true;
             try {
                 double before = Now();
-                var tab = await Task.Run(() => Browser.Read(false));
+                var scope = settings.Scope;
+                var tab = await Task.Run(() => Browser.Read(false, scope, () => epoch == version));
                 if (epoch != version || !running) return;
+                if (tab != null && tab.PrivacyBlocked) {
+                    Suspend("Window skipped · see Privacy");
+                    return;
+                }
                 if (tab == null || !Browser.Active(tab.Window) || Now()-before > 0.95) {
                     Suspend("Waiting for a focused feed");
                     return;
@@ -185,7 +207,7 @@ namespace PipDesktop {
                 bool pressed = false;
                 if (step.Close) {
                     double end = Now();
-                    pressed = await Task.Run(() => Browser.PressIfSame(tab,
+                    pressed = await Task.Run(() => Browser.PressIfSame(tab, scope,
                         () => epoch == version && Now() - end < 0.7));
                 }
                 // Consume the attempt even on ambiguous native feedback. Never

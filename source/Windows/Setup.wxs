@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*" Name="Pip Desktop" Language="1033" Version="0.4.1" Manufacturer="Pip Desktop"
+  <Product Id="*" Name="Pip Desktop" Language="1033" Version="0.4.2" Manufacturer="Pip Desktop"
            UpgradeCode="54B83F97-382C-4D28-B659-7CD7425DDBC2">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited"
              Description="Pip Desktop - local focus timer for Brave and Chrome"/>
-    <MajorUpgrade DowngradeErrorMessage="A newer version of Pip Desktop is already installed."/>
+    <!-- Keep the shared application component installed during upgrades so the
+         previous uninstaller does not remove the user's settings. -->
+    <MajorUpgrade Schedule="afterInstallExecute" DowngradeErrorMessage="A newer version of Pip Desktop is already installed."/>
     <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
     <Icon Id="Pip.ico" SourceFile="source\Windows\Pip.ico"/>
     <Property Id="ARPPRODUCTICON" Value="Pip.ico"/>
@@ -73,7 +75,7 @@
       <Dialog Id="InstalledPip" Width="335" Height="203" Title="Pip Desktop Setup">
         <Control Id="Art" Type="Bitmap" X="0" Y="0" Width="335" Height="64" Text="PipArt" TabSkip="yes"/>
         <Control Id="Title" Type="Text" X="16" Y="72" Width="306" Height="23" Text="{\AppHeading}Ready to go"/>
-        <Control Id="Next" Type="Text" X="16" Y="102" Width="306" Height="22" Text="{\AppNote}Start menu  &gt;  Pip Desktop  &gt;  Start Pip"/>
+        <Control Id="Next" Type="Text" X="16" Y="102" Width="306" Height="22" Text="{\AppNote}Start menu  &gt;  Pip Desktop  &gt;  Set up privacy"/>
         <Control Id="Help" Type="Text" X="16" Y="124" Width="306" Height="32" Text="Turn off the old Pip extension if you have it. After starting the timer, use the Pip tray icon for pause, settings and snooze."/>
         <Control Id="Line" Type="Line" X="0" Y="162" Width="335" Height="1"/>
         <Control Id="Finish" Type="PushButton" Text="Finish" X="249" Y="173" Width="71" Height="20" Default="yes" Cancel="yes">

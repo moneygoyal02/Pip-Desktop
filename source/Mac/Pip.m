@@ -14,6 +14,16 @@ static double absD(double a) { return a < 0 ? -a : a; }
 static NSString *resource(NSString *name, NSString *ext) {
     return [[NSBundle mainBundle] pathForResource:name ofType:ext];
 }
+typedef enum { PipUnset, PipOff, PipRegular, PipAll } PipScope;
+static BOOL enabled(PipScope scope) { return scope == PipRegular || scope == PipAll; }
+static PipScope readScope(void) {
+    id choice = [[NSUserDefaults standardUserDefaults] objectForKey:@"addressChecksV1"];
+    if (![choice isKindOfClass:[NSString class]]) return PipUnset;
+    if ([choice isEqualToString:@"regular"]) return PipRegular;
+    if ([choice isEqualToString:@"all"]) return PipAll;
+    if ([choice isEqualToString:@"off"]) return PipOff;
+    return PipUnset;
+}
 static NSArray *rules;
 static int limits[] = {15,30,60,120,300,600,900};
 static int siteOf(NSString *url) {
@@ -87,7 +97,7 @@ static BOOL bounds(id obj, CGRect *box) {
     id win, tab, button;
     NSString *address;
     double x, y, left;
-    BOOL editing;
+    BOOL editing, privacyBlocked;
 }
 @end
 @implementation Reading @end
@@ -99,7 +109,7 @@ static BOOL bounds(id obj, CGRect *box) {
     id strip, field;
     CGRect windowBox;
     int budget;
-    BOOL ambiguous;
+    BOOL ambiguous, filter, chrome, regular, privateIndicator;
 }
 - (void)walk:(id)obj level:(int)n toolbar:(BOOL)inBar;
 @end
@@ -121,6 +131,21 @@ static BOOL bounds(id obj, CGRect *box) {
         if ([getAttr(obj,@"AXSubrole") isEqualToString:@"AXSecureTextField"]) return;
         if (field) ambiguous = YES;
         field = obj;
+        return;
+    }
+    // Look only at native toolbar buttons. Neither a tab title nor the
+    // absence of a private label is evidence of a regular window.
+    if (filter && inBar && [role isEqualToString:@"AXButton"]) {
+        id desc = getAttr(obj,@"AXDescription");
+        id identifier = getAttr(obj,@"AXIdentifier");
+        if ([desc isKindOfClass:[NSString class]]) {
+            NSString *hint = [desc lowercaseString];
+            if ([hint containsString:@"incognito"] || [hint containsString:@"private"]) privateIndicator = YES;
+            if ((chrome && [desc isEqualToString:@"You"]) ||
+                (!chrome && [desc isEqualToString:@"Brave Rewards"])) regular = YES;
+        }
+        if (!chrome && [identifier isKindOfClass:[NSString class]] &&
+            [identifier isEqualToString:@"BraveRewardsActionView"]) regular = YES;
         return;
     }
     if ([role isEqualToString:@"AXToolbar"]) inBar = YES;
@@ -147,8 +172,9 @@ static int contentFocus(id app) {
     }
     return -1;
 }
-static Reading *inspect(pid_t process, BOOL verifying) {
-    if (!process || !AXIsProcessTrusted() || process != frontBrowser()) return nil;
+static Reading *inspect(pid_t process, BOOL verifying, PipScope scope, int *epoch, int version) {
+    if (!enabled(scope) || !process || !AXIsProcessTrusted() || process != frontBrowser() ||
+        __atomic_load_n(epoch,__ATOMIC_SEQ_CST) != version) return nil;
     id app = (__bridge_transfer id)AXUIElementCreateApplication(process);
     if (!app) return nil;
     AXUIElementSetMessagingTimeout((__bridge AXUIElementRef)app,0.18f);
@@ -156,11 +182,22 @@ static Reading *inspect(pid_t process, BOOL verifying) {
     ChromeScan *scan = [ChromeScan new];
     if (!node(win) || !bounds(win,&scan->windowBox) || scan->windowBox.size.width<300 ||
         flag(win,@"AXMinimized") || flag(win,@"AXFullScreen") || flag(win,@"AXModal")) return nil;
-    int focus = contentFocus(app);
-    if (focus<0) return nil;
     scan->budget = 135;
+    scan->filter = scope == PipRegular;
+    NSRunningApplication *front = [[NSWorkspace sharedWorkspace] frontmostApplication];
+    if (front.processIdentifier != process) return nil;
+    scan->chrome = [front.bundleIdentifier isEqualToString:@"com.google.Chrome"];
     [scan walk:win level:0 toolbar:NO];
-    if (scan->ambiguous || !scan->strip || !scan->field || flag(scan->field,@"AXFocused")) return nil;
+    if (scan->budget <= 0 || scan->ambiguous || !scan->strip || !scan->field) return nil;
+    if (scan->filter && (!scan->regular || scan->privateIndicator)) {
+        Reading *skipped = [Reading new];
+        skipped->site = -1;
+        skipped->privacyBlocked = YES;
+        return skipped;
+    }
+    int focus = contentFocus(app);
+    if (focus<0 || flag(scan->field,@"AXFocused") || !same(win,getAttr(app,@"AXFocusedWindow")) ||
+        process != frontBrowser() || __atomic_load_n(epoch,__ATOMIC_SEQ_CST) != version) return nil;
     id value = getAttr(scan->field,@"AXValue");
     if (![value isKindOfClass:[NSString class]] || ![value length]) return nil;
     NSArray *tabs = getAttr(scan->strip,@"AXTabs");
@@ -221,6 +258,8 @@ static Reading *inspect(pid_t process, BOOL verifying) {
     }
     if (flag(scan->field,@"AXFocused") || process != frontBrowser()) return nil;
     if (verifying) {
+        if (!same(win,getAttr(app,@"AXFocusedWindow")) || process != frontBrowser() ||
+            __atomic_load_n(epoch,__ATOMIC_SEQ_CST) != version) return nil;
         id endValue = getAttr(scan->field,@"AXValue");
         if (contentFocus(app)!=0 || !same(win,getAttr(app,@"AXFocusedWindow")) ||
             ![endValue isKindOfClass:[NSString class]] || ![value isEqualToString:endValue] ||
@@ -264,6 +303,7 @@ static BOOL canPress(Reading *a, Reading *b) {
 @interface Request : NSObject {
 @public
     int generation;
+    PipScope scope;
     pid_t pid;
     double started;
     Reading *read, *previous;
@@ -294,7 +334,11 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     NSPopUpButton *interval;
     NSSegmentedControl *mode;
     NSMutableArray *switches, *sessions;
-    NSButton *start, *addressConsent;
+    NSView *timerPage, *privacyPage;
+    NSButton *start, *privacyLink, *includePrivate, *acceptButton, *declineButton;
+    NSTextField *privacyTitle, *regularTitle, *scopeHelp, *saveError;
+    PipScope scope;
+    BOOL showingPrivacy, started;
     NSPanel *overlay;
     NSTimer *pollTimer, *frameTimer;
     NSOperationQueue *inspectQueue;
@@ -324,6 +368,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     [note setEnabled:NO];
     [menu addItem:[NSMenuItem separatorItem]];
     addItem(menu,@"Settings and pause…",self,@selector(open:),@",");
+    addItem(menu,@"Privacy…",self,@selector(openPrivacy:),@"");
     pauseItem = addItem(menu,@"Snooze 5 minutes",self,@selector(snooze:),@"");
     [pauseItem setEnabled:NO];
     [menu addItem:[NSMenuItem separatorItem]];
@@ -343,9 +388,17 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     [logo setImage:[[NSImage alloc] initWithContentsOfFile:resource(@"Pip",@"icns")]];
     [logo setImageScaling:NSImageScaleProportionallyUpOrDown];
     [body addSubview:logo];
-    label(body,@"Pip",NSMakeRect(97,484,250,33),28,YES);
+    label(body,@"Pip",NSMakeRect(97,484,145,33),28,YES);
     [label(body,@"Local focus timer for Brave and Chrome",NSMakeRect(98,461,289,21),12,NO)
         setTextColor:[NSColor secondaryLabelColor]];
+    privacyLink = [NSButton buttonWithTitle:@"Privacy" target:self action:@selector(switchPage:)];
+    [privacyLink setFrame:NSMakeRect(270,485,104,32)];
+    [body addSubview:privacyLink];
+    timerPage = [[NSView alloc] initWithFrame:NSMakeRect(0,0,392,450)];
+    privacyPage = [[NSView alloc] initWithFrame:NSMakeRect(0,0,392,450)];
+    [body addSubview:timerPage];
+    [body addSubview:privacyPage];
+    body = timerPage;
     label(body,@"Time on feed",NSMakeRect(25,411,178,24),15,YES);
     interval = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(210,407,160,32) pullsDown:NO];
     [interval addItemsWithTitles:@[@"15 seconds",@"30 seconds",@"1 minute",@"2 minutes",@"5 minutes",@"10 minutes",@"15 minutes"]];
@@ -364,21 +417,36 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
         [switches addObject:box];
         [body addSubview:box];
     }
-    addressConsent = [NSButton checkboxWithTitle:@"Allow address checks, including private windows."
-        target:self action:@selector(update:)];
-    [addressConsent setState:NSControlStateValueOff];
-    [addressConsent setFrame:NSMakeRect(26,125,350,28)];
-    [addressConsent setFont:[NSFont systemFontOfSize:12]];
-    [body addSubview:addressConsent];
-    help = label(body,@"",NSMakeRect(25,62,346,58),12,NO);
+    help = label(body,@"",NSMakeRect(25,66,346,72),13,NO);
     [help setTextColor:[NSColor secondaryLabelColor]];
     NSButton *quit = [NSButton buttonWithTitle:@"Quit" target:self action:@selector(quit:)];
     [quit setFrame:NSMakeRect(18,17,94,36)];
     [body addSubview:quit];
     start = [NSButton buttonWithTitle:@"Start Pip" target:self action:@selector(start:)];
     [start setFrame:NSMakeRect(129,17,243,36)];
-    [start setKeyEquivalent:@"\r"];
     [body addSubview:start];
+
+    body = privacyPage;
+    privacyTitle = label(body,@"",NSMakeRect(24,405,346,33),21,YES);
+    label(body,@"While the timer runs, Pip checks the active tab’s address in Brave and Chrome, even on other sites, to spot the feeds you chose.",
+        NSMakeRect(25,335,346,66),13,NO);
+    label(body,@"Only on this Mac",NSMakeRect(25,305,346,25),15,YES);
+    label(body,@"Pip doesn’t save or send addresses, read posts or take screenshots. It remembers your settings, not your browsing history.",
+        NSMakeRect(25,241,346,63),13,NO);
+    regularTitle = label(body,@"Regular windows by default",NSMakeRect(25,206,346,27),15,YES);
+    includePrivate = [NSButton checkboxWithTitle:@"Include private and unknown windows"
+        target:self action:@selector(update:)];
+    [includePrivate setFrame:NSMakeRect(25,206,346,27)];
+    [body addSubview:includePrivate];
+    scopeHelp = label(body,@"",NSMakeRect(25,102,346,103),13,NO);
+    saveError = label(body,@"Couldn’t save. Checks are off for now. Retry to replace your previous choice.",NSMakeRect(25,59,346,41),12,YES);
+    [saveError setHidden:YES];
+    declineButton = [NSButton buttonWithTitle:@"Not now" target:self action:@selector(decide:)];
+    [declineButton setFrame:NSMakeRect(17,17,177,36)];
+    [body addSubview:declineButton];
+    acceptButton = [NSButton buttonWithTitle:@"Allow checks" target:self action:@selector(decide:)];
+    [acceptButton setFrame:NSMakeRect(197,17,177,36)];
+    [body addSubview:acceptButton];
 }
 - (void)makeOverlay {
     overlay = [[NSPanel alloc] initWithContentRect:NSMakeRect(0,0,66,44)
@@ -405,9 +473,15 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
 - (void)update:(id)sender {
     int selected = 0;
     for (int i=0;i<5;i++) if ([[switches objectAtIndex:i] state] == NSControlStateValueOn) selected++;
-    [start setEnabled:ready && selected>0 && [addressConsent state]==NSControlStateValueOn];
+    [start setEnabled:!showingPrivacy && ready && (selected>0 || !enabled(scope))];
+    if (showingPrivacy) return;
     if (!ready) {
         [help setStringValue:@"The desktop bundle is incomplete. Please replace it with a fresh copy."];
+        return;
+    }
+    if (!enabled(scope)) {
+        [start setTitle:@"Review privacy"];
+        [help setStringValue:@"Address checks are off. Nothing is being monitored."];
         return;
     }
     if (!AXIsProcessTrusted()) {
@@ -415,10 +489,34 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
         [help setStringValue:@"Accessibility lets Pip check the focused address locally and press the tab’s × in Close mode. Allow it in System Settings, then return here."];
         return;
     }
-    [start setTitle:@"Start Pip"];
-    [help setStringValue:[mode selectedSegment]==1 ?
-        @"Closing is for this session only. Save drafts first. Use the Pip menu to snooze, pause or quit." :
-        @"Your tabs stay open. Addresses stay on this Mac. No history is saved. Use the Pip menu to snooze or pause."];
+    [start setTitle:started ? @"Resume Pip" : @"Start Pip"];
+    if (!selected) [help setStringValue:@"Choose at least one feed to start."];
+    else if ([mode selectedSegment]==1) [help setStringValue:@"Closing is for this session only. Save drafts first. Use the Pip menu to snooze, pause or quit."];
+    else [help setStringValue:scope == PipAll ?
+        @"Your tabs stay open. Private windows included. Use the Pip menu to snooze or pause." :
+        @"Your tabs stay open. Use the Pip menu to snooze, pause or change settings."];
+}
+- (void)showPrivacy:(BOOL)show {
+    BOOL first = scope == PipUnset;
+    showingPrivacy = show || first;
+    [timerPage setHidden:showingPrivacy];
+    [privacyPage setHidden:!showingPrivacy];
+    [privacyLink setHidden:first];
+    [privacyLink setTitle:showingPrivacy ? @"Back" : @"Privacy"];
+    [privacyTitle setStringValue:first ? @"Allow local address checks?" : @"Browser access"];
+    [regularTitle setHidden:!first];
+    [includePrivate setHidden:first];
+    [includePrivate setState:scope == PipAll ? NSControlStateValueOn : NSControlStateValueOff];
+    [scopeHelp setStringValue:first ?
+        @"Pip skips windows it can’t identify. Private window detection isn’t perfect. Pause for sensitive browsing. You can change your choice in Privacy. Allowing checks won’t start the timer." :
+        @"Off: skip windows not recognized as regular. Detection isn’t perfect. On: include private and Incognito windows too. Changing access clears the countdown and resets to Nudge only."];
+    [saveError setHidden:YES];
+    [acceptButton setTitle:enabled(scope) ? @"Save choices" : @"Allow checks"];
+    [declineButton setTitle:enabled(scope) ? @"Turn off checks" : @"Not now"];
+    [self update:nil];
+}
+- (void)switchPage:(id)sender {
+    if (!monitoring) [self showPrivacy:!showingPrivacy];
 }
 // No periodic browser or animation work while settings are open. A snooze
 // gets a single wakeup; ordinary polling resumes only after it expires.
@@ -455,16 +553,40 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     [self schedule:NO];
     [self pause];
     [pauseItem setEnabled:NO];
-    [self status:@"Paused"];
+    [self status:enabled(scope) ? (started ? @"Paused" : @"Ready") : @"Address checks off"];
     for (int i=0;i<5;i++) [[switches objectAtIndex:i] setState:(mask & (1<<i)) ? NSControlStateValueOn : NSControlStateValueOff];
     for (int i=0;i<7;i++) if (seconds==limits[i]) [interval selectItemAtIndex:i];
     [mode setSelectedSegment:closing ? 1 : 0];
-    [self update:nil];
+    [self showPrivacy:scope == PipUnset];
     [[NSApplication sharedApplication] activateIgnoringOtherApps:YES];
     [settings makeKeyAndOrderFront:nil];
 }
+- (void)openPrivacy:(id)sender {
+    [self open:sender];
+    [self showPrivacy:YES];
+}
+- (void)decide:(id)sender {
+    if (!showingPrivacy || monitoring || (sender != acceptButton && sender != declineButton)) return;
+    BOOL broader = scope!=PipUnset && [includePrivate state]==NSControlStateValueOn;
+    PipScope next = sender==declineButton ? PipOff : (broader ? PipAll : PipRegular);
+    if (scope!=next) {
+        __atomic_add_fetch(&generation,1,__ATOMIC_SEQ_CST);
+        [self pause];
+        [sessions removeAllObjects];
+        snoozed = 0;
+        closing = NO;
+        [mode setSelectedSegment:0];
+        NSString *choice = next==PipOff ? @"off" : next==PipAll ? @"all" : @"regular";
+        [[NSUserDefaults standardUserDefaults] setObject:choice forKey:@"addressChecksV1"];
+        scope = readScope()==next ? next : PipUnset;
+        [self status:enabled(scope) ? (started ? @"Paused" : @"Ready") : @"Address checks off"];
+    }
+    [self showPrivacy:NO];
+    [saveError setHidden:scope!=PipUnset];
+}
 - (void)start:(id)sender {
-    if (!ready || [addressConsent state]!=NSControlStateValueOn) return;
+    if (!ready || monitoring || showingPrivacy) return;
+    if (!enabled(scope)) { [self showPrivacy:YES]; return; }
     if (!AXIsProcessTrusted()) {
         NSDictionary *opt = @{(__bridge NSString*)kAXTrustedCheckOptionPrompt : @YES};
         AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)opt);
@@ -487,7 +609,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     [prefs removeObjectForKey:@"close"];
     [settings orderOut:nil];
     __atomic_add_fetch(&generation,1,__ATOMIC_SEQ_CST);
-    monitoring = YES;
+    monitoring = started = YES;
     snoozed = 0;
     [self schedule:YES];
     [pauseItem setTitle:@"Snooze 5 minutes"];
@@ -514,6 +636,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
 - (void)applicationDidFinishLaunching:(NSNotification*)notification {
     sessions = [NSMutableArray new];
     NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
+    scope = readScope();
     NSInteger index = [prefs integerForKey:@"index"];
     mask = (int)[prefs integerForKey:@"feeds"];
     if (mask<=0 || mask>=32) mask=1;
@@ -532,7 +655,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
 // snooze or a changed tab invalidates an earlier attempt.
 - (void)measure:(Request*)q {
     @autoreleasepool {
-        if (__atomic_load_n(&generation,__ATOMIC_SEQ_CST)==q->generation) q->read = inspect(q->pid,q->previous!=nil);
+        q->read = inspect(q->pid, q->previous!=nil, q->scope, &generation, q->generation);
         if (q->previous && canPress(q->previous, q->read) && q->pid == frontBrowser() &&
             now()-q->started<0.72 && __atomic_load_n(&generation,__ATOMIC_SEQ_CST)==q->generation) {
             q->clicked = AXUIElementPerformAction((__bridge AXUIElementRef)q->read->button,
@@ -542,7 +665,9 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     }
 }
 - (void)sample:(pid_t)pid verify:(Reading*)previous {
+    if (!monitoring || !enabled(scope)) return;
     Request *q = [Request new];
+    q->scope = scope;
     q->pid = pid;
     q->started = now();
     q->generation = __atomic_load_n(&generation,__ATOMIC_SEQ_CST);
@@ -553,7 +678,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     [inspectQueue addOperation:task];
 }
 - (void)poll:(NSTimer*)timer {
-    if (!monitoring || timer != pollTimer) return;
+    if (!monitoring || !enabled(scope) || timer != pollTimer) return;
     if (snoozed > 0) {
         if (now() < snoozed) { [self schedule:NO]; return; }
         snoozed = 0;
@@ -594,6 +719,12 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
         [self pause];
         [self schedule:NO];
         [self status:@"Waiting for a focused feed"];
+        return;
+    }
+    if (r->privacyBlocked) {
+        [self pause];
+        [self schedule:NO];
+        [self status:@"Window skipped · see Privacy"];
         return;
     }
     Session *session = nil;

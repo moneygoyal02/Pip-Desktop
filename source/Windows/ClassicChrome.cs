@@ -12,6 +12,7 @@ namespace PipDesktop {
         const int Selected=0x2, Hidden=0x18000, Disabled=0x1;
         const int Toolbar=22, TextField=42, Focused=4, Protected=0x20000000;
         IAccessible strip, field;
+        internal bool Regular, PrivateIndicator;
         internal bool Ready { get { return strip != null && field != null; } }
         [DllImport("oleacc.dll")]
         static extern int AccessibleObjectFromWindow(IntPtr w, uint id, ref Guid iid,
@@ -66,6 +67,14 @@ namespace PipDesktop {
         void Discover(IAccessible node, double limit, bool inBar, int depth, ref int budget) {
             if (node == null || depth>12 || --budget<0) return;
             int role = (int)node.get_accRole(0);
+            // Classic Chrome exposes no class for its profile control. Only a
+            // visible English toolbar marker is recognized. Unknowns are skipped.
+            if (inBar && role == Button && ((int)node.get_accState(0) & Hidden) == 0 && Box(node).Top <= limit) {
+                string marker = node.get_accName(0);
+                if (marker == "You") Regular = true;
+                if (Privacy.PrivateLabel(marker)) PrivateIndicator = true;
+                return;
+            }
             if (role != Pane && role != Client && role != Group && role != TabList &&
                 role != Toolbar && role != TextField) return;
             if (Box(node).Top > limit || ((int)node.get_accState(0) & Hidden) != 0) return;
@@ -93,11 +102,11 @@ namespace PipDesktop {
             int budget=150;
             Discover(root,top+130*scale,false,0,ref budget);
         }
-        internal string Address() {
+        internal string Address(IntPtr window, Func<bool> current) {
             if (!Ready || (int)field.get_accRole(0)!=TextField ||
                 ((int)field.get_accState(0) & (Focused|Protected|Hidden|Disabled)) != 0 ||
                 field.get_accName(0)!="Address and search bar") return null;
-            return field.get_accValue(0);
+            return Browser.Active(window) && current() ? field.get_accValue(0) : null;
         }
         static void InspectChildren(IAccessible node, int depth, ref int budget, ref int count, ref IAccessible chosen) {
             if (depth > 5) throw new InvalidOperationException();

@@ -2,20 +2,27 @@
 
 A standalone, local focus timer for **Windows and macOS**. The bird walks on the browser tab bar. No extension, browser restart or separate companion is needed. This repository contains the **desktop app only**, not the older browser extension.
 
-**Development preview · not a public release.** The current source targets **0.4.1-dev**. Only desktop Brave and Google Chrome have adapters. They still need real-machine verification. Other browsers are on the [roadmap](ROADMAP.md), not in this build. See [privacy and permissions](PRIVACY.md) and [change history](CHANGELOG.md).
+**Development preview · not a public release.** The current source targets **0.4.2-dev**. Only desktop Brave and Google Chrome have adapters. They still need real-machine verification. Other browsers are on the [roadmap](ROADMAP.md), not in this build. See [privacy and permissions](PRIVACY.md) and [change history](CHANGELOG.md).
 
 ## First run
 
-1. If you used the older Pip extension, switch it off to avoid two timers. Start Pip explicitly. Use a normal horizontal tab bar and a disposable feed for testing.
-2. Choose a feed, a limit and **Nudge only**. Review the address-check scope, including private windows. If you agree, check the box and click **Start Pip**. The last eight seconds are part of the time limit. This app counts focused time, not scrolling. Focus the page, not the address bar.
-3. On Windows, use the notification-area icon; on macOS, use the Pip menu. Settings pauses monitoring. Snooze clears progress for five minutes. Quit stops the app. The Mac version needs Accessibility approval.
-4. **Close tab** can discard unsaved work. In the development version you must select it again after quitting. Choose it only for disposable content, keep another tab in the window, and verify the walk before relying on closing. Private windows can be included.
+1. Quit any older desktop version and switch off the old Pip extension. Install and launch Pip. The first launch after upgrading asks once about local address checks. Neither choice starts monitoring.
+2. **Allow checks** remembers your choice locally. **Not now** is remembered too. If you decline, **Review privacy** takes you back to the controls. The main timer has no consent checkbox.
+3. Select a feed, a limit and **Nudge only**. Press **Start Pip**, then focus the page rather than the address bar. Use disposable tabs in a normal horizontal strip. Pip counts focused time, not scrolling. The last eight seconds are part of the limit. macOS also requires separate system Accessibility approval.
+4. Open **Privacy** from the app or tray/menu to pause and change permissions. **Turn off checks** stops access. Changing scope clears the current timer and returns to Nudge only. To continue, press **Start** or **Resume** yourself. Snooze clears progress for five minutes. Quit stops Pip.
+5. **Close tab** can discard unsaved work. Select it separately each time you launch. Use only disposable content and keep another tab in that window.
+
+### If a window is skipped
+
+By default, Pip looks for a positive regular-window toolbar marker before requesting the active address. **This is best effort, not a guarantee.** Some private windows may look ordinary; some regular windows have no supported marker. A hidden Brave Rewards button, a different Chrome profile label, language or browser version can cause **Window skipped · see Privacy**. Pause or quit for sensitive browsing.
+
+If you understand the wider access, enable **Privacy → Include private and unknown windows → Save choices**, then start or resume. This includes private and Incognito windows; it does not enable other browsers or bypass safety checks. See [Privacy](PRIVACY.md) for what is accessed.
 
 ## Original import and Git workflow
 
 The starting archive is the desktop 0.4.0 source. Its SHA-256 is `2f905552f111d49c9ec83a80246534da02d66395ec6a878f15ebf23b5fde2b6e`. The original [build notes](Source.md) describe only that baseline. Build products, local settings, traces and signing material do not belong in history.
 
-The initial import is tagged `v0.4.0`. Keep that tag unchanged. The current development branch is `work/0.4.1`. Use `git status --short` to review new files as well as edits. Test and commit reviewed changes before releasing; do not include installer output, local profiles or secrets.
+The initial import is tagged `v0.4.0`. Keep that tag unchanged. The `work/0.4.2` privacy preview builds on `work/0.4.1` while that earlier version awaits review. Use `git status --short` to review new files as well as edits. Test and commit reviewed changes before releasing; do not include installer output, local profiles or secrets.
 
 **Every later version:** keep one repository, not duplicate directories. Start a branch from main, make small reviewable commits, update the changelog and version metadata, run the tests, merge reviewed changes, then make one annotated tag per release. Build a clean checkout of that tag. Never move an old tag. Keep private keys and distributable packages outside source control. Add a license and a security contact before sharing the repository publicly.
 
@@ -27,6 +34,7 @@ The initial import is tagged `v0.4.0`. Keep that tag unchanged. The current deve
 
 ## Windows preview smoke test
 
+- Decline onboarding, quit, and reopen. Confirm Pip is off, not asking again. In Privacy, allow checks and quit before starting. Reopen: the timer should be ready but not running, with private access off. Try Back after toggling the option: it must discard the edit. Turning off checks must cancel any walk and prevent Resume from timing a tab.
 - Use an ordinary horizontal tab bar with two disposable tabs. Start in reminder mode first. Test a 15-second limit, including changing Instagram profiles with five seconds left. The counter must not go back to 15.
 - Then test voluntary Close mode with saved work only. Switching to a message thread should cancel closing. A screenshot overlay that takes focus should interrupt the walk without spending the rest of the time. A late resume needs at least four seconds of visible warning.
 - The compatibility path for older Windows Chrome builds requires an English address-bar label and stable IAccessible2 IDs. A missing native close button, narrow/pinned tab or unsupported language can prevent closure. If the UI is unfamiliar, keep Nudge only. No browser flags are required.

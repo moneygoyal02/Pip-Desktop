@@ -7,12 +7,30 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 
 namespace PipDesktop {
+    // Absence of a choice is not permission, including after an upgrade.
+    internal enum Access { Unset, Off, Regular, All }
+
+    internal static class Privacy {
+        internal static bool Enabled(Access scope) {
+            return scope == Access.Regular || scope == Access.All;
+        }
+        internal static bool Covers(Access scope, bool regular, bool privateIndicator) {
+            return scope == Access.All || (scope == Access.Regular && regular && !privateIndicator);
+        }
+        internal static bool PrivateLabel(string label) {
+            return label != null && (label.IndexOf("incognito", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                label.IndexOf("private", StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+    }
+
     internal sealed class Settings {
         internal static readonly int[] Limits = { 15, 30, 60, 120, 300, 600, 900 };
         internal static readonly string[] Labels = { "15 seconds", "30 seconds", "1 minute", "2 minutes", "5 minutes", "10 minutes", "15 minutes" };
         internal static readonly string[] Sites = { "Instagram", "TikTok", "YouTube Shorts", "Reddit", "X" };
         internal int Seconds = 15;
         internal int Feeds = 1;
+        internal Access Scope;
+        internal bool Allowed { get { return Privacy.Enabled(Scope); } }
         internal bool Close;
         internal bool Enabled(int feed) { return feed >= 0 && feed < Sites.Length && (Feeds & (1 << feed)) != 0; }
         static string Location {
@@ -21,20 +39,31 @@ namespace PipDesktop {
                     "PipDesktop", "settings.txt");
             }
         }
-        // Preferences do not grant permission to close anything. Read the old
-        // three-line format too, deliberately ignoring its persisted close flag.
+        // Migrate the old limit and feed mask, never an old close flag or an
+        // implicit grant. Unknown or malformed choices need a new decision.
         internal static Settings Decode(string[] fields) {
             int seconds, feeds;
-            if (fields != null && (fields.Length == 2 || fields.Length == 3) &&
-                Int32.TryParse(fields[0], out seconds) && Limits.Contains(seconds) &&
-                Int32.TryParse(fields[1], out feeds) && feeds > 0 && feeds < 32) {
-                return new Settings { Seconds = seconds, Feeds = feeds };
+            if (fields == null || fields.Length < 2 || fields.Length > 4 ||
+                !Int32.TryParse(fields[0], out seconds) || !Limits.Contains(seconds) ||
+                !Int32.TryParse(fields[1], out feeds) || feeds < 1 || feeds >= 32) return new Settings();
+            var result = new Settings { Seconds = seconds, Feeds = feeds };
+            if (fields.Length == 4 && fields[2] == "nudge") {
+                switch (fields[3]) {
+                    case "privacy-v1:off": result.Scope = Access.Off; break;
+                    case "privacy-v1:regular": result.Scope = Access.Regular; break;
+                    case "privacy-v1:all": result.Scope = Access.All; break;
+                }
             }
-            return new Settings();
+            return result;
         }
         internal string[] Encode() {
-            // Existing previews can still load these preferences after rollback.
-            return new string[] { Seconds.ToString(), Feeds.ToString(), "nudge" };
+            var fields = new List<string> { Seconds.ToString(), Feeds.ToString(), "nudge" };
+            switch (Scope) {
+                case Access.Off: fields.Add("privacy-v1:off"); break;
+                case Access.Regular: fields.Add("privacy-v1:regular"); break;
+                case Access.All: fields.Add("privacy-v1:all"); break;
+            }
+            return fields.ToArray();
         }
         internal static Settings Read() {
             try {
@@ -43,16 +72,24 @@ namespace PipDesktop {
             } catch (UnauthorizedAccessException) { }
             return new Settings();
         }
-        internal bool Save() {
+        internal bool Save() { return SaveAt(Location); }
+        internal bool SaveAt(string path) {
+            string next = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try {
-                Directory.CreateDirectory(Path.GetDirectoryName(Location));
-                File.WriteAllLines(Location, Encode());
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                File.WriteAllLines(next, Encode());
+                if (File.Exists(path)) File.Replace(next, path, null);
+                else File.Move(next, path);
                 return true;
-            } catch (IOException) { return false; }
-              catch (UnauthorizedAccessException) { return false; }
+            } catch (IOException) {
+            } catch (UnauthorizedAccessException) { }
+            try { File.Delete(next); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            return false;
         }
         internal bool Matches(Settings other) {
-            return Seconds == other.Seconds && Feeds == other.Feeds && Close == other.Close;
+            return Seconds == other.Seconds && Feeds == other.Feeds && Close == other.Close && Scope == other.Scope;
         }
     }
 

@@ -1,6 +1,18 @@
 # Pip Desktop changes
 
-## Unreleased · 0.4.1-dev
+## Unreleased · 0.4.2-dev
+
+- Ask once for local address checks and remember both acceptance and refusal. Removed the repeating checkbox from the timer. Added Privacy to the timer and tray/menu with revocation, an optional broader scope and a way back without saving. Start is always explicit. Upgrading from older preferences does not grant consent.
+- Check native toolbar markers before requesting a window’s address. Skip unknown windows by default and explain the possibility of both missed and misidentified windows. The broader option explicitly includes private windows. No new browser family.
+- Discard queued work, timer state and the session close choice on scope changes. Check the session generation before requesting an address and before invoking a native close. Write Windows settings by replacement; schedule the previous installer’s removal after installation of shared components.
+
+### Development verification
+
+- 139 Windows checks passed, including migration, consent, remembered decline, revocation, failed saves, no implicit Start, editing, timers and panel layout. The executable extracted from the Windows package matched the compiled file. Installation and upgrades have not been exercised on this PC.
+- Tested disposable Brave 159 and Chrome 139 profiles on Windows using local mock pages. Instrumented reads: both normal test feeds were recognized; the private test contexts had zero address reads at default scope. Wider opt-in, re-narrowing and cancellation passed. The isolated harness substituted window/focus state and did not click anything. Real foreground, localization and other private-window variants remain unverified.
+- Cross-compiled Intel and Apple silicon. Verified ad-hoc code-page hashes and resource seals locally; the cross-platform signature verifier reported a missing CMS value on both slices. This is not an Apple publisher signature. Native codesign, launch, Accessibility behavior and real Mac layouts still need testing. No notarization.
+
+## Previous development preview · 0.4.1-dev
 
 - Start in reminder mode after every launch, even when older preferences requested automatic closure. Preserve the chosen limit and feeds. Retain an explicit close choice during that process only.
 - Stop polling while settings are open. Schedule a single wake after snooze. Slow checks when no eligible feed is in focus and retain the faster cadence for active feeds. Reopening the Windows app no longer relies on the monitoring timer.

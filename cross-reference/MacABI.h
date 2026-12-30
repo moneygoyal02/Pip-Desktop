@@ -59,6 +59,7 @@ __attribute__((objc_root_class))
 - (BOOL)isEqualToString:(NSString*)s;
 - (BOOL)hasPrefix:(NSString*)s;
 - (BOOL)containsString:(NSString*)s;
+- (NSString*)lowercaseString;
 - (BOOL)canBeConvertedToEncoding:(NSUInteger)e;
 - (NSArray*)componentsSeparatedByString:(NSString*)string;
 @end
@@ -99,6 +100,8 @@ __attribute__((objc_root_class))
 @end
 @interface NSUserDefaults : NSObject
 + (instancetype)standardUserDefaults;
+- (id)objectForKey:(NSString*)s;
+- (void)setObject:(id)obj forKey:(NSString*)s;
 - (NSInteger)integerForKey:(NSString*)s;
 - (BOOL)boolForKey:(NSString*)s;
 - (void)setInteger:(NSInteger)n forKey:(NSString*)key;

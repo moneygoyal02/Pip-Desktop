@@ -13,7 +13,7 @@ namespace PipDesktop {
         internal int Site, Count;
         internal double X, Y, Right, Scale;
         internal string Key, Button, Address;
-        internal bool Editing;
+        internal bool Editing, PrivacyBlocked;
         internal Func<Func<bool>,bool> Press;
         internal bool Identified {
             get {
@@ -62,13 +62,32 @@ namespace PipDesktop {
             internal Rect Bounds;
             internal AutomationElement Bar, Strip, Omnibox;
             internal ClassicChrome Classic;
+            internal bool Chrome, Regular, PrivateIndicator;
+            internal bool Covers(Access scope) {
+                return Classic == null ? Privacy.Covers(scope, Regular, PrivateIndicator) :
+                    Privacy.Covers(scope, Classic.Regular, Classic.PrivateIndicator);
+            }
             internal long Created;
             internal bool Good { get { return Bar != null && Strip != null && Omnibox != null; } }
             internal void Discover(AutomationElement node, int level, bool inToolbar, ref int budget) {
-                if (Good || level > 14 || --budget < 0) return;
+                if ((Good && !inToolbar) || level > 14 || --budget < 0) return;
                 var props = node.Current;
                 var kind = props.ControlType;
-                if (kind == ControlType.Document || kind == ControlType.TitleBar || kind == ControlType.Button ||
+                // Never infer a regular window from the absence of an Incognito
+                // label. Inspect only known native toolbar controls, not a title,
+                // web document, tab name or the address value itself.
+                if (kind == ControlType.Button) {
+                    if (!inToolbar || props.ProcessId != Pid || props.IsOffscreen) return;
+                    string type = props.ClassName;
+                    if (!Chrome && type == "BraveRewardsActionView") Regular = true;
+                    if (type.EndsWith("AvatarToolbarButton", StringComparison.Ordinal)) {
+                        string label = props.Name;
+                        if (Chrome && label == "You") Regular = true;
+                        if (Privacy.PrivateLabel(label)) PrivateIndicator = true;
+                    }
+                    return;
+                }
+                if (kind == ControlType.Document || kind == ControlType.TitleBar ||
                     kind == ControlType.Text || kind == ControlType.Menu || kind == ControlType.MenuBar ||
                     (kind == ControlType.Window && level > 0) || props.ProcessId != Pid || props.IsOffscreen) return;
                 var box = props.BoundingRectangle;
@@ -89,7 +108,7 @@ namespace PipDesktop {
                 }
                 foreach (AutomationElement child in node.FindAll(TreeScope.Children, System.Windows.Automation.Condition.TrueCondition)) {
                     Discover(child, level + 1, inToolbar, ref budget);
-                    if (Good || budget <= 0) break;
+                    if ((Good && !inToolbar) || budget <= 0) break;
                 }
             }
         }
@@ -114,7 +133,7 @@ namespace PipDesktop {
             var box = root.Current.BoundingRectangle;
             if (box.IsEmpty || box.Width < 300 || root.Current.ProcessId != owner || root.Current.IsOffscreen) return null;
             var result = new Shell { Window = w, Pid = (int)owner, Scale = Math.Max(1, GetDpiForWindow(w)/96.0),
-                Bounds = box, Bar = root, Created = stamp };
+                Bounds = box, Bar = root, Created = stamp, Chrome = chrome };
             if (chrome && root.Current.ControlType == ControlType.Pane) {
                 result.Classic = new ClassicChrome(w, box.Top, result.Scale);
                 if (!result.Classic.Ready) return null;
@@ -123,7 +142,7 @@ namespace PipDesktop {
             }
             int budget = 150;
             result.Discover(root, 0, false, ref budget);
-            if (!result.Good) return null;
+            if (!result.Good || budget <= 0) return null;
             cached = result;
             return result;
         }
@@ -173,10 +192,12 @@ namespace PipDesktop {
             }
             return tab;
         }
-        internal static Snapshot Read(bool fresh) {
+        internal static Snapshot Read(bool fresh, Access scope, Func<bool> current) {
             try {
+                if (!Privacy.Enabled(scope) || !current()) return null;
                 var shell = GetShell(GetForegroundWindow(), fresh);
-                if (shell == null) return null;
+                if (shell == null || !current() || !Active(shell.Window)) return null;
+                if (!shell.Covers(scope)) return new Snapshot { PrivacyBlocked = true, Site = -1 };
                 var box = shell.Bar.Current.BoundingRectangle;
                 if (box.IsEmpty || Math.Abs(box.Width - shell.Bounds.Width)>1 || shell.Bounds.Top!=box.Top ||
                     shell.Bounds.Left != box.Left || Math.Abs(shell.Scale - Math.Max(1,GetDpiForWindow(shell.Window)/96.0))>0.01) {
@@ -184,14 +205,14 @@ namespace PipDesktop {
                     return null;
                 }
                 int focus = Focus(shell);
-                if (focus < 0) return null;
+                if (focus < 0 || !current()) return null;
                 if (shell.Classic != null) {
-                    string addr = shell.Classic.Address();
+                    string addr = shell.Classic.Address(shell.Window, current);
                     if (String.IsNullOrEmpty(addr)) return null;
                     var candidate = shell.Classic.Read(shell.Window,shell.Pid,box,shell.Scale,Feeds.Which(addr),focus>0,addr);
                     if (candidate == null) cached = null;
                     if (candidate == null || !Active(shell.Window)) return null;
-                    if (fresh && (Focus(shell)!=0 || shell.Classic.Address()!=addr)) return null;
+                    if (fresh && (Focus(shell)!=0 || shell.Classic.Address(shell.Window, current)!=addr)) return null;
                     return candidate;
                 }
                 var edit = shell.Omnibox.Current;
@@ -199,6 +220,7 @@ namespace PipDesktop {
                     !edit.ClassName.EndsWith("OmniboxViewViews", StringComparison.Ordinal)) return null;
                 object value;
                 if (!shell.Omnibox.TryGetCurrentPattern(ValuePattern.Pattern, out value)) return null;
+                if (!Active(shell.Window) || !current()) return null;
                 string address = ((ValuePattern)value).Current.Value;
                 if (String.IsNullOrEmpty(address)) return null;
                 int site = Feeds.Which(address);
@@ -242,16 +264,17 @@ namespace PipDesktop {
                     if (Focus(shell) != 0 || !Active(shell.Window) ||
                         !Object.Equals(tab.GetCurrentPropertyValue(SelectionItemPattern.IsSelectedProperty, true), true) ||
                         !shell.Omnibox.TryGetCurrentPattern(ValuePattern.Pattern, out value) ||
-                        ((ValuePattern)value).Current.Value != address || shell.Omnibox.Current.HasKeyboardFocus) return null;
+                        !Active(shell.Window) || !current() || ((ValuePattern)value).Current.Value != address ||
+                        shell.Omnibox.Current.HasKeyboardFocus) return null;
                 }
                 return snap;
             } catch (Exception) { cached = null; return null; }
         }
-        internal static bool PressIfSame(Snapshot before, Func<bool> armed) {
+        internal static bool PressIfSame(Snapshot before, Access scope, Func<bool> armed) {
             try {
                 if (before == null || !before.Usable || !armed() || !Active(before.Window)) return false;
                 var timer = Stopwatch.StartNew();
-                var after = Read(true);
+                var after = Read(true, scope, armed);
                 if (!before.SameTarget(after) || timer.ElapsedMilliseconds > 600 ||
                     !Active(before.Window) || !armed()) return false;
                 // Only the exact same tab's own accessible close control, never
