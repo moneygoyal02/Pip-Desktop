@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Pip · Desktop" Width="412" Height="663" Background="#FFFCF4"
+    Title="Pip · Desktop" Width="412" Height="690" Background="#FFFCF4"
     WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize" FontFamily="Segoe UI"
     Foreground="#123B39" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
     <Window.Resources>
@@ -107,6 +107,12 @@
                 <StackPanel>
                     <TextBlock Text="Brave and Chrome  ·  No extension needed" FontWeight="SemiBold" FontSize="13"/>
                     <TextBlock Name="Info" FontSize="12" Foreground="#45645C" TextWrapping="Wrap" LineHeight="17" Margin="0,3,0,0"/>
+                    <CheckBox Name="Consent" Margin="0,9,0,0" Padding="4,0,0,0" Cursor="Hand"
+                              VerticalContentAlignment="Center" IsChecked="False" Foreground="#123B39"
+                              AutomationProperties.Name="Allow local address checks, including private windows">
+                        <TextBlock TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold"
+                                   Text="Allow local checks of the focused browser address, including private windows."/>
+                    </CheckBox>
                 </StackPanel>
             </Border>
             <Grid>

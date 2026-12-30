@@ -90,6 +90,9 @@ __attribute__((objc_root_class))
 + (instancetype)regularExpressionWithPattern:(NSString*)pattern options:(NSUInteger)opts error:(id*)error;
 - (NSUInteger)numberOfMatchesInString:(NSString*)s options:(NSUInteger)o range:(NSRange)r;
 @end
+@interface NSDate : NSObject
++ (double)timeIntervalSinceReferenceDate;
+@end
 @interface NSProcessInfo : NSObject
 + (instancetype)processInfo;
 - (double)systemUptime;

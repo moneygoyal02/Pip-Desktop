@@ -108,8 +108,10 @@ namespace PipDesktop {
             internal bool Draft;
         }
         readonly Dictionary<string,Record> sessions = new Dictionary<string,Record>();
-        string active, target;
-        double last, shown;
+        Record active;
+        string target;
+        int tabCount;
+        double last, lastWall, shown;
         bool walking, action;
         internal void Pause() {
             active = null;
@@ -133,12 +135,20 @@ namespace PipDesktop {
             item.Seen = now;
             return item;
         }
-        internal Indication Tick(string key, int site, string button, bool available, Settings config, double now) {
+        internal Indication Tick(string key, int site, string button, bool available,
+                                 Settings config, double now, double? wallTime = null, int count = 2) {
+            if (String.IsNullOrEmpty(key) || count < 1) { Pause(); return null; }
             if (!config.Enabled(site)) { Complete(key); return null; }
             var rec = Get(key, site, now);
-            bool mayClose = config.Close && available && !rec.Draft;
+            bool mayClose = config.Close && available && !rec.Draft && count > 1 && !String.IsNullOrEmpty(button);
+            double wall = wallTime ?? now;
             double dt = now - last;
-            if (active != key || dt < 0 || dt > 1.75 || target != button || mayClose != action) {
+            double wallStep = wall - lastWall;
+            // Some monotonic clocks stop during sleep. A wall-clock discontinuity
+            // must pause the walk, never spend a user's remaining seconds.
+            bool interrupted = dt < 0 || dt > 1.75 || wallStep < -0.10 || wallStep > 1.75 ||
+                Math.Abs(wallStep - dt) > 0.75;
+            if (active != rec || interrupted || target != button || tabCount != count || mayClose != action) {
                 dt = 0;
                 walking = false;
                 shown = 0;
@@ -148,7 +158,9 @@ namespace PipDesktop {
             bool warn = rec.Spent >= config.Seconds - 8;
             if (warn && walking) shown += dt;
             else shown = 0;
-            active = key;
+            active = rec;
+            tabCount = count;
+            lastWall = wall;
             target = button;
             action = mayClose;
             last = now;

@@ -147,7 +147,7 @@ static int contentFocus(id app) {
     }
     return -1;
 }
-static Reading *inspect(pid_t process) {
+static Reading *inspect(pid_t process, BOOL verifying) {
     if (!process || !AXIsProcessTrusted() || process != frontBrowser()) return nil;
     id app = (__bridge_transfer id)AXUIElementCreateApplication(process);
     if (!app) return nil;
@@ -166,11 +166,23 @@ static Reading *inspect(pid_t process) {
     NSArray *tabs = getAttr(scan->strip,@"AXTabs");
     if (![tabs isKindOfClass:[NSArray class]] || !tabs.count || tabs.count > 250) return nil;
     id selected = nil;
-    for (NSUInteger i=0;i<tabs.count;i++) {
-        id candidate = [tabs objectAtIndex:i];
-        if (flag(candidate,@"AXSelected") || flag(candidate,@"AXValue")) {
-            if (selected) return nil;
-            selected = candidate;
+    // Prefer a single, verified item when enumerating a large strip. Before
+    // pressing, check the full list again and require a unique selection.
+    if (!verifying) {
+        id active = getAttr(scan->strip,@"AXSelectedChildren");
+        if ([active isKindOfClass:[NSArray class]] && [active count]==1) {
+            id candidate = [active firstObject];
+            if (node(candidate) && [tabs containsObject:candidate] &&
+                (flag(candidate,@"AXSelected") || flag(candidate,@"AXValue"))) selected=candidate;
+        }
+    }
+    if (!selected) {
+        for (NSUInteger i=0;i<tabs.count;i++) {
+            id candidate = [tabs objectAtIndex:i];
+            if (flag(candidate,@"AXSelected") || flag(candidate,@"AXValue")) {
+                if (selected) return nil;
+                selected = candidate;
+            }
         }
     }
     CGRect region;
@@ -208,6 +220,13 @@ static Reading *inspect(pid_t process) {
         r->y = y;
     }
     if (flag(scan->field,@"AXFocused") || process != frontBrowser()) return nil;
+    if (verifying) {
+        id endValue = getAttr(scan->field,@"AXValue");
+        if (contentFocus(app)!=0 || !same(win,getAttr(app,@"AXFocusedWindow")) ||
+            ![endValue isKindOfClass:[NSString class]] || ![value isEqualToString:endValue] ||
+            !(flag(selected,@"AXSelected") || flag(selected,@"AXValue")) ||
+            flag(scan->field,@"AXFocused") || !AXIsProcessTrusted()) return nil;
+    }
     return r;
 }
 static BOOL canPress(Reading *a, Reading *b) {
@@ -275,7 +294,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     NSPopUpButton *interval;
     NSSegmentedControl *mode;
     NSMutableArray *switches, *sessions;
-    NSButton *start;
+    NSButton *start, *addressConsent;
     NSPanel *overlay;
     NSTimer *pollTimer, *frameTimer;
     NSOperationQueue *inspectQueue;
@@ -286,7 +305,8 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     pid_t owner;
     int generation, mask, seconds;
     BOOL monitoring, busy, closing, allowed, walking, returning, ready;
-    double snoozed, last, shown, since, phase, rate, beginX, endX, baseY, retreat;
+    NSUInteger lastTabCount;
+    double lastWall, snoozed, last, shown, since, phase, rate, beginX, endX, baseY, retreat;
 }
 @end
 
@@ -344,7 +364,13 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
         [switches addObject:box];
         [body addSubview:box];
     }
-    help = label(body,@"",NSMakeRect(25,65,346,77),12,NO);
+    addressConsent = [NSButton checkboxWithTitle:@"Allow address checks, including private windows."
+        target:self action:@selector(update:)];
+    [addressConsent setState:NSControlStateValueOff];
+    [addressConsent setFrame:NSMakeRect(26,125,350,28)];
+    [addressConsent setFont:[NSFont systemFontOfSize:12]];
+    [body addSubview:addressConsent];
+    help = label(body,@"",NSMakeRect(25,62,346,58),12,NO);
     [help setTextColor:[NSColor secondaryLabelColor]];
     NSButton *quit = [NSButton buttonWithTitle:@"Quit" target:self action:@selector(quit:)];
     [quit setFrame:NSMakeRect(18,17,94,36)];
@@ -379,20 +405,20 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
 - (void)update:(id)sender {
     int selected = 0;
     for (int i=0;i<5;i++) if ([[switches objectAtIndex:i] state] == NSControlStateValueOn) selected++;
-    [start setEnabled:ready && selected>0];
+    [start setEnabled:ready && selected>0 && [addressConsent state]==NSControlStateValueOn];
     if (!ready) {
         [help setStringValue:@"The desktop bundle is incomplete. Please replace it with a fresh copy."];
         return;
     }
     if (!AXIsProcessTrusted()) {
         [start setTitle:@"Allow Accessibility…"];
-        [help setStringValue:@"Pip needs Accessibility to check focused addresses and optionally press the tab’s ×. Allow Pip Desktop in System Settings › Privacy & Security › Accessibility, then return here."];
+        [help setStringValue:@"Accessibility lets Pip check the focused address locally and press the tab’s × in Close mode. Allow it in System Settings, then return here."];
         return;
     }
     [start setTitle:@"Start Pip"];
     [help setStringValue:[mode selectedSegment]==1 ?
-        @"Closing is for this session only, including private windows. Save drafts first. Turn off the extension. Use the Pip menu to snooze or pause." :
-        @"Your tabs stay open. Pip checks focused addresses locally, including private windows. Turn off the old extension before starting. Use the Pip menu to pause."];
+        @"Closing is for this session only. Save drafts first. Use the Pip menu to snooze, pause or quit." :
+        @"Your tabs stay open. Addresses stay on this Mac. No history is saved. Use the Pip menu to snooze or pause."];
 }
 // No periodic browser or animation work while settings are open. A snooze
 // gets a single wakeup; ordinary polling resumes only after it expires.
@@ -438,7 +464,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     [settings makeKeyAndOrderFront:nil];
 }
 - (void)start:(id)sender {
-    if (!ready) return;
+    if (!ready || [addressConsent state]!=NSControlStateValueOn) return;
     if (!AXIsProcessTrusted()) {
         NSDictionary *opt = @{(__bridge NSString*)kAXTrustedCheckOptionPrompt : @YES};
         AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)opt);
@@ -506,7 +532,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
 // snooze or a changed tab invalidates an earlier attempt.
 - (void)measure:(Request*)q {
     @autoreleasepool {
-        if (__atomic_load_n(&generation,__ATOMIC_SEQ_CST)==q->generation) q->read = inspect(q->pid);
+        if (__atomic_load_n(&generation,__ATOMIC_SEQ_CST)==q->generation) q->read = inspect(q->pid,q->previous!=nil);
         if (q->previous && canPress(q->previous, q->read) && q->pid == frontBrowser() &&
             now()-q->started<0.72 && __atomic_load_n(&generation,__ATOMIC_SEQ_CST)==q->generation) {
             q->clicked = AXUIElementPerformAction((__bridge AXUIElementRef)q->read->button,
@@ -604,8 +630,10 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     }
     [self schedule:YES];
     BOOL mayClose = closing && r->button && r->count>1 && !session->draft;
-    double delta=t-last;
-    if (current!=session || delta<0 || delta>1.75 || allowed!=mayClose ||
+    double wall = [NSDate timeIntervalSinceReferenceDate];
+    double delta=t-last, wallStep=wall-lastWall;
+    BOOL interrupted = delta<0 || delta>1.75 || wallStep < -0.10 || wallStep>1.75 || absD(wallStep-delta)>0.75;
+    if (current!=session || interrupted || r->count!=lastTabCount || allowed!=mayClose ||
         ((lastButton || r->button) && !same(lastButton,r->button))) {
         delta=0;
         [self clearWalk];
@@ -614,6 +642,8 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     lastButton = r->button;
     allowed = mayClose;
     last = t;
+    lastWall = wall;
+    lastTabCount = r->count;
     session->elapsed=minD(seconds,session->elapsed+delta);
     int left = (int)maxD(1, __builtin_ceil(seconds-session->elapsed));
     NSString *info = [NSString stringWithFormat:@"Pip  %ds",left];
@@ -646,8 +676,13 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     if (![overlay isVisible]) [overlay orderFrontRegardless];
     [self draw:nil];
     if (session->elapsed < seconds || shown < 4) return;
+    if (mayClose && (![overlay isVisible] || t-since<3.8 || frontBrowser()!=owner)) {
+        [self pause];
+        [self status:@"Paused: waiting for a visible warning"];
+        return;
+    }
     [sessions removeObject:session];
-    if (mayClose && [overlay isVisible] && t-since>=3.8 && frontBrowser()==owner) {
+    if (mayClose) {
         [self sample:owner verify:r];
         return;
     }

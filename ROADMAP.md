@@ -18,7 +18,11 @@ Each row is a proposed milestone, not a shipping claim. Keep each browser adapte
 | v0.5.0-beta.1 | Small opt-in pilot, battery measurements, accessibility and clean uninstall tests. | Publish the compatibility table, limitations, local privacy notice, regression results and a rollback procedure. Resolve every wrong-tab or unexpected-close defect before expansion. |
 | v0.5.0 | Signed public release for the combinations that pass. | Verify publisher identity, clean installations, versioned releases, checksums and launch on clean machines. If a combination fails, withhold that feature, not its guardrails. |
 
-### What is supported today?
+### Preview checkpoint · 0.4.1-dev
+
+Windows automation fixtures exercised both Brave and Chrome on synthetic pages, with simulated foreground and editing state. Manual production focus checks, real screenshot interruptions, private contexts, OS upgrade/removal and Mac hardware remain open. The original evidence below is retained for comparison. Edge and the other browsers are not enabled in this revision.
+
+### Original browser baseline
 
 | Browser | Windows v0.4.0 evidence | macOS v0.4.0 evidence |
 |---|---|---|

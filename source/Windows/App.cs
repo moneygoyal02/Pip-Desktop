@@ -38,6 +38,15 @@ namespace PipDesktop {
             panel = new Panel(settings);
             app.MainWindow = panel.Window;
             walker = new Walker(Now);
+            // The overlay checks focus more often than the slower feed timer.
+            // Invalidate outstanding checks even for a brief snipping overlay.
+            walker.Interrupted += delegate {
+                if (!running || quitting) return;
+                ++epoch;
+                clocks.Pause();
+                Schedule(false);
+                Label("Walk paused · checking focus");
+            };
             var menu = new Forms.ContextMenuStrip();
             status = new Forms.ToolStripMenuItem("Pip · Ready") { Enabled = false };
             menu.Items.Add(status);
@@ -64,6 +73,7 @@ namespace PipDesktop {
             };
             panel.Quit.Click += delegate { Exit(); };
             panel.Apply = delegate(Settings value) {
+                if (quitting || panel.Consent.IsChecked != true || value.Feeds == 0) return;
                 ++epoch;
                 if (!settings.Matches(value)) clocks.Clear();
                 settings = value;
@@ -158,23 +168,30 @@ namespace PipDesktop {
                     return;
                 }
                 activeFeed = true;
-                var step = clocks.Tick(tab.Key, tab.Site, tab.Button, tab.Usable, settings, Now());
+                var step = clocks.Tick(tab.Key, tab.Site, tab.Button, tab.Usable, settings,
+                    Now(), DateTime.UtcNow.Ticks / (double)TimeSpan.TicksPerSecond, tab.Count);
+                if (step == null) { Suspend("Waiting for a stable tab"); return; }
                 Label(Settings.Sites[tab.Site] + " · " + step.Seconds + "s · " + (step.Close ? "Close" : "Nudge"));
                 if (!step.Walk) {
                     if (!walker.ComingBack) walker.Stop();
                     return;
                 }
                 walker.Update(tab, step);
-                if (!step.Done) return;
-                bool armed = step.Close && walker.VisibleForClose();
-                clocks.Complete(tab.Key);
+                if (epoch != version || !step.Done) return;
+                if (step.Close && !walker.VisibleForClose()) {
+                    Suspend("Paused · waiting for a visible warning");
+                    return;
+                }
                 bool pressed = false;
-                if (armed) {
+                if (step.Close) {
                     double end = Now();
                     pressed = await Task.Run(() => Browser.PressIfSame(tab,
                         () => epoch == version && Now() - end < 0.7));
                 }
+                // Consume the attempt even on ambiguous native feedback. Never
+                // issue a second action or reset a different tab's countdown.
                 if (epoch != version) return;
+                clocks.Complete(tab.Key);
                 walker.Return();
                 Label(pressed ? "Back to it" : (step.Close ? "Close skipped · tab not verified" : "Take a break"));
             } catch (Exception) {
@@ -192,6 +209,9 @@ namespace PipDesktop {
             bool single;
             using (var wake = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\PipDesktop.Standalone.040", out single)) {
                 if (!single) { wake.Set(); return 0; }
+                // A tiny transparent sprite does not need a full GPU rendering
+                // context. Keep resource use small, including on mixed-DPI PCs.
+                System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
                 var application = new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
                 var client = new App(application);
                 var listener = ThreadPool.RegisterWaitForSingleObject(wake,

@@ -40,6 +40,7 @@ namespace PipDesktop {
         internal Window Window;
         internal Button Start, Quit;
         internal Image Bird;
+        internal CheckBox Consent;
         internal Action<Settings> Apply;
         ComboBox limit;
         RadioButton nudge, close;
@@ -52,6 +53,7 @@ namespace PipDesktop {
             }
             Window.MaxHeight = SystemParameters.WorkArea.Height;
             Start = Get<Button>("Start");
+            Consent = Get<CheckBox>("Consent");
             Quit = Get<Button>("Quit");
             Bird = Get<Image>("Bird");
             Bird.Source = Art.Frames[8];
@@ -81,12 +83,14 @@ namespace PipDesktop {
                 rows.Children.Add(item);
                 item.Click += delegate { Refresh(); };
             }
+            Consent.Checked += delegate { Refresh(); };
+            Consent.Unchecked += delegate { Refresh(); };
             nudge.Click += delegate { Refresh(); };
             close.Click += delegate { Refresh(); };
             limit.SelectionChanged += delegate { Refresh(); };
             Start.Click += delegate {
                 var settings = Current();
-                if (settings.Feeds != 0 && Apply != null) Apply(settings);
+                if (Consent.IsChecked == true && settings.Feeds != 0 && Apply != null) Apply(settings);
             };
             Populate(first, false);
         }
@@ -107,13 +111,13 @@ namespace PipDesktop {
         void Refresh() {
             int count = boxes.Count(box => box.IsChecked == true);
             total.Text = count + " of 5";
-            Start.IsEnabled = count != 0;
+            Start.IsEnabled = count != 0 && Consent.IsChecked == true;
             var config = Current();
             message.Text = config.Close ? "Walks at " + (config.Seconds - 8) + "s  ·  Closes at " + config.Seconds + "s if safe"
                                         : "Pip takes a walk. Your tab stays open.";
             info.Text = count == 0 ? "Choose at least one feed to start." : config.Close ?
-                "Close applies this session only, including private windows. Save drafts before starting." :
-                "Checks the active address locally, including private windows. Turn off the old extension before starting.";
+                "Closing is for this session only. Save drafts first." :
+                "Addresses stay on this device. No history is saved.";
         }
     }
 }

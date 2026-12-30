@@ -15,7 +15,7 @@ try {
     $framework = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
     $csc = Join-Path $framework 'csc.exe'
     $references = @(
-        'System.Xaml.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll',
+        'Accessibility.dll', 'System.Xaml.dll', 'System.Drawing.dll', 'System.Windows.Forms.dll',
         'WPF/WindowsBase.dll', 'WPF/PresentationCore.dll', 'WPF/PresentationFramework.dll',
         'WPF/UIAutomationClient.dll', 'WPF/UIAutomationTypes.dll'
     ) | ForEach-Object { '/reference:' + (Join-Path $framework $_) }

@@ -4,10 +4,10 @@ This note describes the **0.4.1 development source**, not an independent audit o
 
 ## What the app reads
 
-- Nothing is timed until you choose **Start Pip**. While running, Pip checks which application is in front. For a recognized, focused Brave or Chrome window it uses the operating system’s accessibility interfaces to find the displayed browser address, tab selection, control roles and screen positions. It must inspect an address to decide whether it matches a selected feed, even when it turns out not to match.
+- Nothing is timed until you acknowledge local address checks and choose **Start Pip**. The acknowledgement is not persisted across launches. While running, Pip checks which application is in front. For a recognized, focused Brave or Chrome window it uses the operating system’s accessibility interfaces to find the displayed browser address, tab selection, control roles and screen positions. It must inspect an address to decide whether it matches a selected feed, even when it turns out not to match.
 - **Private/incognito windows may be included.** The current interfaces do not reliably distinguish them. Pause or quit Pip before private browsing. Disabling one feed prevents timing on that feed; it does not shield the address bar from classification.
 - Controls and focus roles are used to avoid acting while editing. The application does not deliberately collect page text, field contents, credentials, clipboard contents, screenshots, microphone input or keystrokes. It does not need Screen Recording, Input Monitoring, a browser debugging port or a browser extension.
-- On Windows this uses UI Automation at normal user privileges. On Mac, Accessibility is powerful: it allows reading and controlling interfaces beyond this use case. Approve it only for a build you trust. If permission is denied or revoked, use settings or quit; no simulated clicks substitute for the missing permission.
+- On Windows this uses UI Automation and, on some Chrome versions, Microsoft Active Accessibility and IAccessible2 at normal user privileges. The older Chrome compatibility path uses the address field label and close-button label, not page text or tab titles. On Mac, Accessibility is powerful: it allows reading and controlling interfaces beyond this use case. Approve it only for a build you trust. If permission is denied or revoked, use settings or quit; no simulated clicks substitute for the missing permission.
 
 ## What stays on the device
 

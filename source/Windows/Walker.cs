@@ -25,6 +25,7 @@ namespace PipDesktop {
         IntPtr h, owner;
         double x, y, first, goal, size, last, phase, speed, shownAt, backAt;
         bool closing, returning;
+        internal event Action Interrupted;
         internal Walker(Func<double> seconds) {
             now = seconds;
             var canvas = new Canvas { Width=66, Height=42, Background=Brushes.Transparent };
@@ -47,7 +48,7 @@ namespace PipDesktop {
                 h = new WindowInteropHelper(window).Handle;
                 SetStyle(h, -20, GetStyle(h,-20) | 0x20 | 0x80 | 0x08000000);
             };
-            frames.Interval = TimeSpan.FromMilliseconds(25);
+            frames.Interval = TimeSpan.FromMilliseconds(33);
             frames.Tick += delegate { Draw(); };
         }
         internal void Update(Snapshot tab, Indication step) {
@@ -69,8 +70,8 @@ namespace PipDesktop {
             pill.Visibility = Visibility.Visible;
             returning = false;
             if (!window.IsVisible) { window.Opacity=0; window.Show(); }
-            Draw();
             frames.Start();
+            Draw();
         }
         internal bool VisibleForClose() {
             return h != IntPtr.Zero && !returning && closing && window.IsVisible && window.Opacity > 0.95 &&
@@ -89,10 +90,15 @@ namespace PipDesktop {
             returning = false;
             owner = IntPtr.Zero;
         }
+        void LostWalk() {
+            bool notify = !returning && owner != IntPtr.Zero;
+            Stop();
+            if (notify && Interrupted != null) Interrupted();
+        }
         void Draw() {
             double t = now();
             if (!Browser.Active(owner) || (!returning && t - last > 1.15) || (returning && t - backAt > 1.65)) {
-                Stop();
+                LostWalk();
                 return;
             }
             double f = returning ? 1 - Math.Max(0,t-backAt-0.12)/1.55 : Math.Min(1,phase + Math.Min(0.24,t-last)*speed);
@@ -103,7 +109,7 @@ namespace PipDesktop {
             bird.RenderTransform = returning ? Transform.Identity : (Transform)face;
             bird.Source = Art.Frames[frame];
             if (!SetWindowPos(h, IntPtr.Zero, (int)Math.Round(x), (int)Math.Round(y),
-                (int)Math.Round(66*size), (int)Math.Round(42*size), 0x0004 | 0x0010 | 0x0200)) Stop();
+                (int)Math.Round(66*size), (int)Math.Round(42*size), 0x0004 | 0x0010 | 0x0200)) LostWalk();
         }
     }
 }
