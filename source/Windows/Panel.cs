@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Pip Desktop contributors
+// SPDX-License-Identifier: GPL-3.0-only
+// This program comes without warranty. See LICENSE for the full terms.
+
 using System;
 using System.IO;
 using System.Linq;
@@ -122,6 +126,49 @@ namespace PipDesktop {
             limit.SelectedIndex = Array.IndexOf(Settings.Limits, settings.Seconds);
             if (scope == Access.Unset) ShowPrivacy();
             else ShowTimer();
+        }
+        // The legal notice is embedded: no network, external program or
+        // permission prompt is needed, including when address checks are off.
+        internal static Window LicenseWindow() {
+            string terms;
+            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Pip.license"))
+            using (var reader = new StreamReader(stream)) terms = reader.ReadToEnd();
+            var version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+            var ink = Art.Paint("#103B39");
+            var frame = new DockPanel { Margin = new Thickness(22) };
+            var title = new TextBlock {
+                Text = "Pip Desktop  ·  " + version.InformationalVersion, FontSize = 22,
+                FontWeight = FontWeights.Bold, Foreground = ink, TextWrapping = TextWrapping.Wrap
+            };
+            DockPanel.SetDock(title, Dock.Top);
+            frame.Children.Add(title);
+            var notice = new TextBlock {
+                Text = "Copyright © 2026 Pip Desktop contributors.\n" +
+                    "You may redistribute and modify Pip under version 3 only of the GNU General Public License. " +
+                    "Pip comes with no warranty. The full terms follow.",
+                Foreground = ink, FontSize = 14, TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0,8,0,14)
+            };
+            DockPanel.SetDock(notice,Dock.Top);
+            frame.Children.Add(notice);
+            var close = new Button {
+                Content = "Close", IsCancel = true, MinWidth = 104,
+                Height = 34, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0,14,0,0)
+            };
+            DockPanel.SetDock(close,Dock.Bottom);
+            frame.Children.Add(close);
+            var body = new TextBox {
+                Text = terms, IsReadOnly = true, IsUndoEnabled = false, TextWrapping = TextWrapping.Wrap,
+                FontFamily = new FontFamily("Consolas"), FontSize = 13, Padding = new Thickness(10),
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+            };
+            System.Windows.Automation.AutomationProperties.SetName(body,"GNU General Public License, version 3");
+            frame.Children.Add(body);
+            return new Window {
+                Title = "About Pip · GPLv3", Content = frame, Width = 706, Height = 600,
+                MaxWidth = SystemParameters.WorkArea.Width, MaxHeight = SystemParameters.WorkArea.Height,
+                Background = Art.Paint("#FFFCF4"), ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner
+            };
         }
         internal void ShowPrivacy() {
             bool first = scope == Access.Unset;

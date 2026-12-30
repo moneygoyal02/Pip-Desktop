@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Pip Desktop contributors
+// SPDX-License-Identifier: GPL-3.0-only
+// This program comes without warranty. See LICENSE for the full terms.
+
 // Pip Desktop: standalone macOS application. No AppleScript, browser add-on,
 // input monitoring or screen recording. Accessibility checks use native roles.
 #ifdef PIP_CROSS
@@ -46,9 +50,10 @@ static int siteOf(NSString *url, BOOL viewerOnly) {
     }
     return -1;
 }
-static BOOL loadRules(void) {
+static BOOL loadRules(NSString *source) {
+    if (!source) return NO;
     NSMutableArray *out = [NSMutableArray new];
-    NSString *text = [NSString stringWithContentsOfFile:resource(@"feeds",@"txt") encoding:NSUTF8StringEncoding error:NULL];
+    NSString *text = [NSString stringWithContentsOfFile:source encoding:NSUTF8StringEncoding error:NULL];
     NSArray *lines = [text componentsSeparatedByString:@"\n"];
     for (NSUInteger i=0;i<lines.count;i++) {
         NSString *line = [lines objectAtIndex:i];
@@ -496,6 +501,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     pauseItem = addItem(menu,@"Snooze 5 minutes",self,@selector(snooze:),@"");
     [pauseItem setEnabled:NO];
     [menu addItem:[NSMenuItem separatorItem]];
+    addItem(menu,@"About Pip and license…",self,@selector(about:),@"");
     addItem(menu,@"Quit Pip",self,@selector(quit:),@"q");
     [status setMenu:menu];
     [self status:@"Ready"];
@@ -694,6 +700,31 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     [[NSApplication sharedApplication] activateIgnoringOtherApps:YES];
     [settings makeKeyAndOrderFront:nil];
 }
+- (void)about:(id)sender {
+    // Access to the local terms does not require monitoring or Accessibility.
+    if (monitoring || ![settings isVisible]) [self open:sender];
+    [[NSApplication sharedApplication] activateIgnoringOtherApps:YES];
+    NSString *version = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"PipVersion"];
+    NSString *path = resource(@"LICENSE",@"txt");
+    NSString *terms = path ? [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL] : nil;
+    NSAlert *alert = [NSAlert new];
+    [alert setMessageText:[NSString stringWithFormat:@"Pip Desktop  ·  %@",version]];
+    [alert setInformativeText:@"Copyright © 2026 Pip Desktop contributors.\n"
+        @"You may redistribute and modify Pip under version 3 only of the GNU General Public License. "
+        @"Pip comes with no warranty."];
+    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0,0,460,250)];
+    [scroll setHasVerticalScroller:YES];
+    NSTextView *body = [[NSTextView alloc] initWithFrame:NSMakeRect(0,0,438,250)];
+    [body setEditable:NO];
+    [body setSelectable:YES];
+    [body setVerticallyResizable:YES];
+    [body setHorizontallyResizable:NO];
+    [body setString:terms ?: @"The license file is missing. Obtain the complete bundle from the project."];
+    [scroll setDocumentView:body];
+    [alert setAccessoryView:scroll];
+    [alert addButtonWithTitle:@"Close"];
+    [alert runModal];
+}
 - (void)openPrivacy:(id)sender {
     [self open:sender];
     [self showPrivacy:YES];
@@ -781,7 +812,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     [self menu];
     [self buildPanel];
     [self makeOverlay];
-    ready = loadRules() && bird->sheet && bird->mirrored;
+    ready = loadRules(resource(@"feeds",@"txt")) && bird->sheet && bird->mirrored;
     inspectQueue = [NSOperationQueue new];
     [inspectQueue setMaxConcurrentOperationCount:1];
     [self open:nil];
@@ -1034,6 +1065,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
 }
 @end
 
+#ifndef PIP_NATIVE_CHECKS
 int main(void) {
     @autoreleasepool {
         NSApplication *app = [NSApplication sharedApplication];
@@ -1043,3 +1075,4 @@ int main(void) {
     }
     return 0;
 }
+#endif

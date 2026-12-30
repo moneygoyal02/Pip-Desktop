@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Pip Desktop contributors
+// SPDX-License-Identifier: GPL-3.0-only
+// This program comes without warranty. See LICENSE for the full terms.
+
 // Local cross-build declarations for public macOS 11+ framework APIs.
 // Native Xcode builds use the system headers instead of these declarations.
 typedef long NSInteger;
@@ -52,6 +56,7 @@ __attribute__((objc_root_class))
 - (void)performSelectorOnMainThread:(SEL)s withObject:(id)o waitUntilDone:(BOOL)b;
 @end
 @interface NSString : NSObject
++ (instancetype)stringWithUTF8String:(const char*)text;
 + (instancetype)stringWithFormat:(NSString*)format, ...;
 + (instancetype)stringWithContentsOfFile:(NSString*)p encoding:(NSUInteger)e error:(id*)error;
 - (NSUInteger)length;
@@ -86,6 +91,7 @@ __attribute__((objc_root_class))
 @end
 @interface NSBundle : NSObject
 + (instancetype)mainBundle;
+- (id)objectForInfoDictionaryKey:(NSString*)key;
 - (NSString*)pathForResource:(NSString*)file ofType:(NSString*)ext;
 @end
 @interface NSRegularExpression : NSObject
@@ -187,6 +193,24 @@ __attribute__((objc_root_class))
 + (instancetype)segmentedControlWithLabels:(NSArray*)a trackingMode:(NSInteger)mode target:(id)t action:(SEL)s;
 - (void)setSelectedSegment:(NSInteger)n;
 - (NSInteger)selectedSegment;
+@end
+@interface NSAlert : NSObject
+- (void)setMessageText:(NSString*)s;
+- (void)setInformativeText:(NSString*)s;
+- (void)setAccessoryView:(NSView*)v;
+- (NSButton*)addButtonWithTitle:(NSString*)s;
+- (NSInteger)runModal;
+@end
+@interface NSScrollView : NSView
+- (void)setHasVerticalScroller:(BOOL)b;
+- (void)setDocumentView:(NSView*)v;
+@end
+@interface NSTextView : NSView
+- (void)setEditable:(BOOL)b;
+- (void)setSelectable:(BOOL)b;
+- (void)setVerticallyResizable:(BOOL)b;
+- (void)setHorizontallyResizable:(BOOL)b;
+- (void)setString:(NSString*)text;
 @end
 @interface NSImage : NSObject
 - (instancetype)initWithContentsOfFile:(NSString*)name;

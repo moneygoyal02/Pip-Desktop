@@ -56,3 +56,13 @@ __pycache__/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local tool checks and draft-only artifacts
+*.pyc
+*.asc
+*.cer
+*.crt
+*.der
+*.keystore
+*.jks
+*.sig

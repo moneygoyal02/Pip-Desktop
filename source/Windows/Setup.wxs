@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (C) 2026 Pip Desktop contributors. SPDX-License-Identifier: GPL-3.0-only -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*" Name="Pip Desktop" Language="1033" Version="0.4.4" Manufacturer="Pip Desktop"
+  <Product Id="*" Name="Pip Desktop" Language="1033" Version="0.4.5" Manufacturer="Pip Desktop"
            UpgradeCode="54B83F97-382C-4D28-B659-7CD7425DDBC2">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited"
              Description="Pip Desktop - local focus timer for Brave and Chrome"/>
@@ -24,6 +25,8 @@
         <Directory Id="INSTALLDIR" Name="PipDesktop">
           <Component Id="PipApplication" Guid="2082E7A5-6A74-46C2-AC19-F6E3915CA5BD">
             <File Id="PipExe" Source="Pip.exe" Name="Pip.exe"/>
+            <File Id="PipLicense" Source="LICENSE" Name="LICENSE.txt"/>
+            <File Id="PipPrivacy" Source="PRIVACY.md" Name="PRIVACY.txt"/>
             <RemoveFile Id="CleanSettings" Name="settings.txt" On="uninstall"/>
             <RemoveFolder Id="RemovePipDirectory" On="uninstall"/>
             <RegistryValue Root="HKCU" Key="Software\PipDesktop" Name="CurrentVersion" Type="string" Value="[ProductVersion]" KeyPath="yes"/>

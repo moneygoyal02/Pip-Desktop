@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Pip Desktop contributors
+// SPDX-License-Identifier: GPL-3.0-only
+// This program comes without warranty. See LICENSE for the full terms.
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -404,6 +408,15 @@ namespace PipDesktop {
             using (var writer = File.Create(Path.Combine("artifacts", name + ".png"))) encoder.Save(writer);
         }
         static void PanelChecks() {
+            var notice = Panel.LicenseWindow();
+            var contents = (DockPanel)notice.Content;
+            var terms = (TextBox)contents.Children[contents.Children.Count-1];
+            Check(terms.IsReadOnly && terms.Text.Contains("GNU GENERAL PUBLIC LICENSE"), "license available offline");
+            Check(terms.Text.Contains("Version 3, 29 June 2007") && terms.Text.Contains("END OF TERMS AND CONDITIONS"),
+                "complete GPL version 3 text");
+            Check(((TextBlock)contents.Children[1]).Text.Contains("no warranty"), "visible warranty notice");
+            Check(((Button)contents.Children[2]).IsCancel, "keyboard dismissal of license");
+            notice.Close();
             var ui = new Panel(new Settings());
             Settings started = null;
             Access stored = Access.Unset;

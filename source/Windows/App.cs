@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Pip Desktop contributors
+// SPDX-License-Identifier: GPL-3.0-only
+// This program comes without warranty. See LICENSE for the full terms.
+
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -11,9 +15,11 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Pip Desktop")]
 [assembly: AssemblyProduct("Pip Desktop")]
-[assembly: AssemblyVersion("0.4.4.0")]
-[assembly: AssemblyFileVersion("0.4.4.0")]
-[assembly: AssemblyInformationalVersion("0.4.4-dev")]
+[assembly: AssemblyCopyright("Copyright (C) 2026 Pip Desktop contributors")]
+[assembly: AssemblyDescription("Local focus timer for Brave and Chrome. GPL-3.0-only.")]
+[assembly: AssemblyVersion("0.4.5.0")]
+[assembly: AssemblyFileVersion("0.4.5.0")]
+[assembly: AssemblyInformationalVersion("0.4.5-preview.1")]
 
 namespace PipDesktop {
     internal sealed class App {
@@ -64,6 +70,19 @@ namespace PipDesktop {
             };
             menu.Items.Add(snooze);
             menu.Items.Add(new Forms.ToolStripSeparator());
+            var about = new Forms.ToolStripMenuItem("About Pip and license…");
+            about.Click += delegate {
+                if (quitting || !about.Enabled) return;
+                if (!panel.Window.IsVisible) Show();
+                if (!panel.Window.IsVisible) return;
+                about.Enabled = false;
+                try {
+                    var notice = Panel.LicenseWindow();
+                    notice.Owner = panel.Window;
+                    notice.ShowDialog();
+                } finally { about.Enabled = true; }
+            };
+            menu.Items.Add(about);
             menu.Items.Add("Quit Pip", null, delegate { Exit(); });
             tray = new Forms.NotifyIcon {
                 Icon = System.Drawing.Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location),

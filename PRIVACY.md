@@ -1,6 +1,6 @@
 # Pip Desktop: privacy and permissions
 
-This note describes the **0.4.4 development source**, not an independent audit or a promise about future versions. It is not a browser extension.
+This note describes the **0.4.5-preview.1 desktop build**, not an independent audit or a promise about future versions. It is not a browser extension.
 
 ## Your choice
 
@@ -25,7 +25,11 @@ This note describes the **0.4.4 development source**, not an independent audit o
 
 **Nudge only** does not look up the close button or request a tab close. In Close mode, Pip checks the identity and position of another tab without reading its address or title. This is an extra check against closing the last tab, not permission to interact with the other tab. **Close tab** can press the selected tab’s own native close control after a visible warning, when the identity and safety checks agree. A missing or ambiguous close button is not permission to simulate a click. Pip does not use a keyboard shortcut, pointer movement or window-close button as a fallback.
 
-No accessibility client can reliably identify every draft, private context, dialog or last-moment UI change. Unsaved text can be lost. Keep reminder mode for important work. If a wrong tab ever closes, quit Pip, stop using that build and report only the operating system, browser version and a reproduction using test pages.
+No accessibility client can reliably identify every draft, private context, dialog or last-moment UI change. Unsaved text can be lost. Keep reminder mode for important work. If a wrong tab ever closes, quit Pip and stop using that build. Use the [private reporting instructions](SECURITY.md) in the project security policy. Describe the operating system, browser version and a reproduction using test pages only.
+
+## Building and downloading
+
+The packaged license and privacy text are local. Opening **About Pip and license** pauses a running timer and does not open a website. If you download a build or report an issue on GitHub, GitHub processes that interaction under its own policies. GitHub Actions builds the preview from the repository, not from your browser profile. Maintainers should publish only the reviewed packages, corresponding source and checksums, never private test profiles or raw traces.
 
 ## Stop and remove
 

@@ -1,6 +1,13 @@
 # Pip Desktop changes
 
-## Unreleased · 0.4.4-dev
+## Unreleased · 0.4.5-preview.1
+
+- Licensed the project under GNU GPL version 3 only. Added a local About and license view, plus license and privacy notices in the Windows installer and Mac app. Reading the license does not require permission to check addresses.
+- Added a Windows settings preview, contribution and private reporting guidance, and an explicit signing policy. Added native Mac matcher and timer tests and verification of the unpacked packages.
+- Added version-checked Windows and universal Mac builds, Git source archives and SHA-256 manifests. CI can create a draft only on an explicit manual request for the matching annotated tag. No automatic publication or publisher signing.
+- Local verification: 402 offline Windows checks and an extracted MSI payload comparison. Mac cross-compilation is not a native build or runtime test. GitHub-hosted runs, live browser behavior and clean installation/upgrade tests still need review.
+
+## Previous development preview · 0.4.4-dev
 
 - Fixed a stuck countdown: repeated tab-count or button changes no longer stop time on the same focused feed. A changed target requires another visible warning. Repeated changes during that warning downgrade the action to a reminder. Keep the warning on the target display; pause if the countdown band would be clipped.
 - Preserve draft protection after subsequent nudges, a snooze or time-limit change. Do not keep retrying a close in the same visit. Detect more editable controls and distinguish supported single Instagram media dialogs from alerts, nested dialogs and native windows. Exclude additional account, upload, draft and compose paths.
