@@ -21,14 +21,24 @@ namespace PipDesktop {
                     "PipDesktop", "settings.txt");
             }
         }
+        // Preferences do not grant permission to close anything. Read the old
+        // three-line format too, deliberately ignoring its persisted close flag.
+        internal static Settings Decode(string[] fields) {
+            int seconds, feeds;
+            if (fields != null && (fields.Length == 2 || fields.Length == 3) &&
+                Int32.TryParse(fields[0], out seconds) && Limits.Contains(seconds) &&
+                Int32.TryParse(fields[1], out feeds) && feeds > 0 && feeds < 32) {
+                return new Settings { Seconds = seconds, Feeds = feeds };
+            }
+            return new Settings();
+        }
+        internal string[] Encode() {
+            // Existing previews can still load these preferences after rollback.
+            return new string[] { Seconds.ToString(), Feeds.ToString(), "nudge" };
+        }
         internal static Settings Read() {
             try {
-                string[] fields = File.ReadAllLines(Location);
-                int seconds, feeds;
-                if (fields.Length == 3 && Int32.TryParse(fields[0], out seconds) && Limits.Contains(seconds) &&
-                    Int32.TryParse(fields[1], out feeds) && feeds > 0 && feeds < 32) {
-                    return new Settings { Seconds = seconds, Feeds = feeds, Close = fields[2] == "close" };
-                }
+                return Decode(File.ReadAllLines(Location));
             } catch (IOException) {
             } catch (UnauthorizedAccessException) { }
             return new Settings();
@@ -36,7 +46,7 @@ namespace PipDesktop {
         internal bool Save() {
             try {
                 Directory.CreateDirectory(Path.GetDirectoryName(Location));
-                File.WriteAllLines(Location, new string[]{ Seconds.ToString(), Feeds.ToString(), Close ? "close" : "nudge" });
+                File.WriteAllLines(Location, Encode());
                 return true;
             } catch (IOException) { return false; }
               catch (UnauthorizedAccessException) { return false; }
@@ -69,6 +79,16 @@ namespace PipDesktop {
             if (path.Length > 512 || path.Any(ch => ch < 33 || ch > 126 || ch == '\\')) return -1;
             for (int i = 0; i < rules.Length; i++) if (rules[i].IsMatch(path)) return i;
             return -1;
+        }
+    }
+
+    // No monitoring pulse until Start. A snooze schedules its expiry, not a
+    // sequence of wake-ups to update a tooltip the user cannot currently see.
+    internal static class Sampling {
+        internal static int DelayMs(bool running, bool active, double snoozeLeft) {
+            if (!running) return 0;
+            if (snoozeLeft > 0) return (int)Math.Ceiling(Math.Min(300, snoozeLeft) * 1000);
+            return active ? 225 : 900;
         }
     }
 

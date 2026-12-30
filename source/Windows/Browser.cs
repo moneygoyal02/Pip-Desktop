@@ -15,11 +15,21 @@ namespace PipDesktop {
         internal string Key, Button, Address;
         internal bool Editing;
         internal InvokePattern Press;
-        internal bool Usable { get { return Count > 1 && Press != null && !Editing; } }
-        internal bool SameTarget(Snapshot b) {
-            return b != null && Usable && b.Usable && Window == b.Window && Count == b.Count &&
-                Site >= 0 && Site == b.Site && Address == b.Address && Key == b.Key &&
+        internal bool Identified {
+            get {
+                return Window != IntPtr.Zero && Count > 1 && !Editing && Site >= 0 &&
+                    !String.IsNullOrEmpty(Key) && !String.IsNullOrEmpty(Button) &&
+                    !String.IsNullOrEmpty(Address);
+            }
+        }
+        internal bool Usable { get { return Press != null && Identified; } }
+        internal bool SameIdentity(Snapshot b) {
+            return b != null && Identified && b.Identified && Window == b.Window && Count == b.Count &&
+                Site == b.Site && Address == b.Address && Feeds.Which(Address) == Site && Key == b.Key &&
                 Button == b.Button && Math.Abs(X - b.X) <= 2 && Math.Abs(Y - b.Y) <= 2;
+        }
+        internal bool SameTarget(Snapshot b) {
+            return Press != null && b != null && b.Press != null && SameIdentity(b);
         }
     }
 

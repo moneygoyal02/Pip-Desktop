@@ -99,13 +99,19 @@ __attribute__((objc_root_class))
 - (NSInteger)integerForKey:(NSString*)s;
 - (BOOL)boolForKey:(NSString*)s;
 - (void)setInteger:(NSInteger)n forKey:(NSString*)key;
-- (void)setBool:(BOOL)n forKey:(NSString*)key;
+- (void)removeObjectForKey:(NSString*)key;
 @end
 @interface NSTimer : NSObject
+- (void)invalidate;
 + (instancetype)scheduledTimerWithTimeInterval:(double)n target:(id)t selector:(SEL)sel userInfo:(id)data repeats:(BOOL)yes;
 @end
-@interface NSThread : NSObject
-+ (void)detachNewThreadSelector:(SEL)sel toTarget:(id)obj withObject:(id)arg;
+@interface NSOperation : NSObject @end
+@interface NSInvocationOperation : NSOperation
+- (instancetype)initWithTarget:(id)target selector:(SEL)sel object:(id)object;
+@end
+@interface NSOperationQueue : NSObject
+- (void)setMaxConcurrentOperationCount:(NSInteger)count;
+- (void)addOperation:(NSOperation*)operation;
 @end
 @interface NSRunningApplication : NSObject
 - (pid_t)processIdentifier;

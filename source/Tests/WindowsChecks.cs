@@ -12,9 +12,60 @@ namespace PipDesktop {
             if (!valid) throw new Exception(message);
             count++;
         }
+        static Snapshot Example() {
+            return new Snapshot {
+                Window = new IntPtr(712), Count = 2, Site = 0, Key = "selected",
+                Button = "native-close", Address = "instagram.com/sample/", X = 700, Y = 24
+            };
+        }
+        static void TrustAndScheduling() {
+            Check(Sampling.DelayMs(false,true,0) == 0, "start is explicit");
+            Check(Sampling.DelayMs(false,true,270) == 0, "pause wins over snooze");
+            Check(Sampling.DelayMs(true,false,0) == 900, "idle cadence");
+            Check(Sampling.DelayMs(true,true,0) == 225, "active cadence");
+            Check(Sampling.DelayMs(true,true,300) == 300000, "one wake after snooze");
+            Check(Sampling.DelayMs(true,true,0.0001) == 1, "never round down a short snooze");
+            Check(Sampling.DelayMs(true,false,-1) == 900, "snooze elapsed");
+            var old = Settings.Decode(new string[]{"120", "17", "close"});
+            Check(old.Seconds == 120 && old.Feeds == 17 && !old.Close, "migrate settings without restoring authority");
+            old.Close = true;
+            var saved = old.Encode();
+            Check(saved.Length==3 && saved[2]=="nudge" && !Settings.Decode(saved).Close, "no saved close");
+            Check(old.Close, "saving does not change the running session");
+            Check(!Settings.Decode(new string[]{"0", "0", "close"}).Close, "bad preferences fail safe");
+            var a = Example();
+            var b = Example();
+            Check(a.SameIdentity(b), "matches verified tab identity");
+            Check(!a.SameTarget(b), "metadata alone cannot press");
+            b.Address = "instagram.com/other/";
+            Check(!a.SameIdentity(b), "profile move invalidates old close check");
+            b = Example();
+            b.Key = "new-tab";
+            Check(!a.SameIdentity(b), "another tab at the same address");
+            b = Example();
+            b.Window = new IntPtr(900);
+            Check(!a.SameIdentity(b), "different browser window");
+            b = Example();
+            b.Button = "";
+            Check(!b.Identified && !a.SameIdentity(b), "unknown close button");
+            b = Example();
+            b.Editing = true;
+            Check(!a.SameIdentity(b), "draft during confirmation");
+            b = Example();
+            b.X += 5;
+            Check(!a.SameIdentity(b), "moved control");
+            b = Example();
+            b.Count = 1;
+            Check(!a.SameIdentity(b), "last tab at confirmation");
+            a.Address = "instagram.com/direct/inbox/";
+            b = Example();
+            b.Address = a.Address;
+            Check(!a.SameIdentity(b), "excluded route despite a stale site ID");
+        }
         [STAThread]
         static int Main() {
             try {
+                TrustAndScheduling();
                 var config = new Settings();
                 Check(!config.Close && config.Seconds == 15 && config.Enabled(0), "default");
                 foreach (string url in new[]{"instagram.com", "https://www.instagram.com/", "instagram.com/user.name_2/reels/", "instagram.com/_a/tagged/", "m.instagram.com/reels/", "www.instagram.com/reel/X-34/", "https://instagram.com/p/abcd/?igsh=123", "instagram.com/demo.one/"})

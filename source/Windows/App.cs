@@ -11,8 +11,9 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Pip Desktop")]
 [assembly: AssemblyProduct("Pip Desktop")]
-[assembly: AssemblyVersion("0.4.0.0")]
-[assembly: AssemblyFileVersion("0.4.0.0")]
+[assembly: AssemblyVersion("0.4.1.0")]
+[assembly: AssemblyFileVersion("0.4.1.0")]
+[assembly: AssemblyInformationalVersion("0.4.1-dev")]
 
 namespace PipDesktop {
     internal sealed class App {
@@ -29,7 +30,6 @@ namespace PipDesktop {
         double sleepUntil;
         bool running, wasStarted, checking, quitting;
         volatile int epoch;
-        int ping;
         double Now() { return timer.Elapsed.TotalSeconds; }
 
         App(Application application) {
@@ -49,7 +49,8 @@ namespace PipDesktop {
                 sleepUntil = sleepUntil > Now() ? 0 : Now() + 300;
                 clocks.Clear();
                 walker.Stop();
-                Label(sleepUntil > Now() ? "Snoozed" : "Watching selected feeds");
+                Schedule(true);
+                Label(sleepUntil > Now() ? "Snoozed for 5 minutes" : "Watching selected feeds");
             };
             menu.Items.Add(snooze);
             menu.Items.Add(new Forms.ToolStripSeparator());
@@ -70,6 +71,7 @@ namespace PipDesktop {
                 sleepUntil = 0;
                 running = wasStarted = true;
                 panel.Window.Hide();
+                Schedule(true);
                 Label("Watching selected feeds");
                 tray.ShowBalloonTip(2500, "Pip is on", saved ? "Find Pip in the tray for settings, pause or snooze." :
                     "Settings could not be saved. This session still works.", Forms.ToolTipIcon.Info);
@@ -80,15 +82,25 @@ namespace PipDesktop {
                     app.Dispatcher.BeginInvoke(new Action(Exit));
                 }
             };
-            pulse.Interval = TimeSpan.FromMilliseconds(225);
             pulse.Tick += delegate { Poll(); };
             app.Exit += delegate { tray.Visible = false; tray.Dispose(); };
             Label("Ready");
-            pulse.Start();
+        }
+        void Schedule(bool activeFeed) {
+            int ms = Sampling.DelayMs(running && !quitting, activeFeed, sleepUntil - Now());
+            if (ms == 0) {
+                pulse.Stop();
+                return;
+            }
+            var interval = TimeSpan.FromMilliseconds(ms);
+            if (pulse.Interval != interval) pulse.Interval = interval;
+            if (!pulse.IsEnabled) pulse.Start();
         }
         internal void Show() {
+            if (quitting) return;
             ++epoch;
             running = false;
+            pulse.Stop();
             clocks.Pause();
             walker.Stop();
             panel.Populate(settings, wasStarted);
@@ -118,12 +130,12 @@ namespace PipDesktop {
             Label(text);
         }
         async void Poll() {
-            if (Interlocked.Exchange(ref ping, 0) != 0) { Show(); return; }
             if (!running || checking || quitting) return;
             if (sleepUntil > Now()) {
-                Label("Snoozed · " + (int)Math.Ceiling(sleepUntil - Now()) + "s");
+                Schedule(false);
                 return;
             }
+            bool activeFeed = false;
             int version = epoch;
             checking = true;
             try {
@@ -145,6 +157,7 @@ namespace PipDesktop {
                     Suspend("Editing · timer paused");
                     return;
                 }
+                activeFeed = true;
                 var step = clocks.Tick(tab.Key, tab.Site, tab.Button, tab.Usable, settings, Now());
                 Label(Settings.Sites[tab.Site] + " · " + step.Seconds + "s · " + (step.Close ? "Close" : "Nudge"));
                 if (!step.Walk) {
@@ -166,7 +179,11 @@ namespace PipDesktop {
                 Label(pressed ? "Back to it" : (step.Close ? "Close skipped · tab not verified" : "Take a break"));
             } catch (Exception) {
                 if (epoch == version) Suspend("Waiting for a compatible tab");
-            } finally { checking = false; }
+            } finally {
+                checking = false;
+                // A late response must not wake a paused or snoozed session.
+                if (version == epoch) Schedule(activeFeed);
+            }
         }
         [STAThread]
         public static int Main() {
@@ -178,7 +195,12 @@ namespace PipDesktop {
                 var application = new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
                 var client = new App(application);
                 var listener = ThreadPool.RegisterWaitForSingleObject(wake,
-                    delegate { Interlocked.Exchange(ref client.ping, 1); }, null, Timeout.Infinite, false);
+                    delegate {
+                        // Reopening an existing instance must also work with all timers off.
+                        if (!application.Dispatcher.HasShutdownStarted) {
+                            application.Dispatcher.BeginInvoke(new Action(client.Show));
+                        }
+                    }, null, Timeout.Infinite, false);
                 client.panel.Window.Show();
                 application.Run();
                 listener.Unregister(null);

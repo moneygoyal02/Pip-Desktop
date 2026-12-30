@@ -112,7 +112,7 @@ namespace PipDesktop {
             message.Text = config.Close ? "Walks at " + (config.Seconds - 8) + "s  ·  Closes at " + config.Seconds + "s if safe"
                                         : "Pip takes a walk. Your tab stays open.";
             info.Text = count == 0 ? "Choose at least one feed to start." : config.Close ?
-                "Includes private windows. Save drafts. Disable the old extension to avoid two timers." :
+                "Close applies this session only, including private windows. Save drafts before starting." :
                 "Checks the active address locally, including private windows. Turn off the old extension before starting.";
         }
     }

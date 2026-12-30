@@ -277,6 +277,9 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     NSMutableArray *switches, *sessions;
     NSButton *start;
     NSPanel *overlay;
+    NSTimer *pollTimer, *frameTimer;
+    NSOperationQueue *inspectQueue;
+    double pollPeriod;
     PipBird *bird;
     Session *current;
     id lastButton;
@@ -388,15 +391,32 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     }
     [start setTitle:@"Start Pip"];
     [help setStringValue:[mode selectedSegment]==1 ?
-        @"Can close the focused tab, including in private windows. Save drafts first. Disable the old extension. Use the Pip menu to snooze or pause." :
+        @"Closing is for this session only, including private windows. Save drafts first. Turn off the extension. Use the Pip menu to snooze or pause." :
         @"Your tabs stay open. Pip checks focused addresses locally, including private windows. Turn off the old extension before starting. Use the Pip menu to pause."];
 }
+// No periodic browser or animation work while settings are open. A snooze
+// gets a single wakeup; ordinary polling resumes only after it expires.
+- (void)schedule:(BOOL)activeFeed {
+    double delay = activeFeed ? 0.275 : 0.900;
+    BOOL single = snoozed > 0;
+    if (monitoring && !single && pollTimer && pollPeriod == delay) return;
+    [pollTimer invalidate];
+    pollTimer = nil;
+    pollPeriod = 0;
+    if (!monitoring) return;
+    if (single) delay = maxD(0.01, snoozed-now());
+    else pollPeriod = delay;
+    pollTimer = [NSTimer scheduledTimerWithTimeInterval:delay target:self
+        selector:@selector(poll:) userInfo:nil repeats:!single];
+}
 - (void)clearWalk {
+    [frameTimer invalidate];
+    frameTimer = nil;
     walking = NO;
     returning = NO;
     shown = 0;
     owner = 0;
-    [overlay orderOut:nil];
+    if ([overlay isVisible]) [overlay orderOut:nil];
 }
 - (void)pause {
     current = nil;
@@ -406,6 +426,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
 - (void)open:(id)sender {
     __atomic_add_fetch(&generation,1,__ATOMIC_SEQ_CST);
     monitoring = NO;
+    [self schedule:NO];
     [self pause];
     [pauseItem setEnabled:NO];
     [self status:@"Paused"];
@@ -436,11 +457,13 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
     [prefs setInteger:mask forKey:@"feeds"];
     [prefs setInteger:index forKey:@"index"];
-    [prefs setBool:closing forKey:@"close"];
+    // Never save authority to close tabs. Forget the old preference on Start.
+    [prefs removeObjectForKey:@"close"];
     [settings orderOut:nil];
     __atomic_add_fetch(&generation,1,__ATOMIC_SEQ_CST);
     monitoring = YES;
     snoozed = 0;
+    [self schedule:YES];
     [pauseItem setTitle:@"Snooze 5 minutes"];
     [pauseItem setEnabled:YES];
     [self status:@"Watching selected feeds"];
@@ -451,6 +474,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     [sessions removeAllObjects];
     [self pause];
     snoozed = snoozed>now() ? 0 : now()+300;
+    [self schedule:YES];
     [pauseItem setTitle:snoozed ? @"End snooze" : @"Snooze 5 minutes"];
     [self status:snoozed ? @"Snoozed" : @"Watching selected feeds"];
 }
@@ -468,14 +492,14 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     mask = (int)[prefs integerForKey:@"feeds"];
     if (mask<=0 || mask>=32) mask=1;
     seconds = (index>=0 && index<7) ? limits[index] : 15;
-    closing = [prefs boolForKey:@"close"];
+    closing = NO;
     [self menu];
     [self buildPanel];
     [self makeOverlay];
     ready = loadRules() && bird->sheet && bird->mirrored;
+    inspectQueue = [NSOperationQueue new];
+    [inspectQueue setMaxConcurrentOperationCount:1];
     [self open:nil];
-    [NSTimer scheduledTimerWithTimeInterval:0.275 target:self selector:@selector(poll:) userInfo:nil repeats:YES];
-    [NSTimer scheduledTimerWithTimeInterval:0.03 target:self selector:@selector(draw:) userInfo:nil repeats:YES];
 }
 
 // Sampling stays off the AppKit thread. Results are disposable; a pause,
@@ -498,14 +522,23 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     q->generation = __atomic_load_n(&generation,__ATOMIC_SEQ_CST);
     q->previous = previous;
     busy = YES;
-    [NSThread detachNewThreadSelector:@selector(measure:) toTarget:self withObject:q];
+    NSInvocationOperation *task = [[NSInvocationOperation alloc] initWithTarget:self
+        selector:@selector(measure:) object:q];
+    [inspectQueue addOperation:task];
 }
 - (void)poll:(NSTimer*)timer {
-    if (!monitoring || busy || now()<snoozed || returning) return;
-    if (snoozed) { snoozed=0; [pauseItem setTitle:@"Snooze 5 minutes"]; }
+    if (!monitoring || timer != pollTimer) return;
+    if (snoozed > 0) {
+        if (now() < snoozed) { [self schedule:NO]; return; }
+        snoozed = 0;
+        [pauseItem setTitle:@"Snooze 5 minutes"];
+        [self schedule:YES];
+    }
+    if (busy || returning) return;
     pid_t front = frontBrowser();
     if (!front || !AXIsProcessTrusted()) {
         [self pause];
+        [self schedule:NO];
         [self status:@"Waiting for an accessible Brave or Chrome tab"];
         return;
     }
@@ -515,6 +548,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     [digit setHidden:YES];
     retreat = now();
     returning = [overlay isVisible];
+    if (!returning) [self clearWalk];
     walking = NO;
     shown = 0;
     current = nil;
@@ -532,6 +566,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     Reading *r = q->read;
     if (!r || t-q->started>1 || frontBrowser()!=q->pid) {
         [self pause];
+        [self schedule:NO];
         [self status:@"Waiting for a focused feed"];
         return;
     }
@@ -546,6 +581,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     }
     if (r->site < 0 || !(mask & (1<<r->site))) {
         [self pause];
+        [self schedule:NO];
         [self status:@"Watching selected feeds"];
         return;
     }
@@ -562,9 +598,11 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     if (r->editing) {
         session->draft=YES;
         [self pause];
+        [self schedule:NO];
         [self status:@"Editing: paused"];
         return;
     }
+    [self schedule:YES];
     BOOL mayClose = closing && r->button && r->count>1 && !session->draft;
     double delta=t-last;
     if (current!=session || delta<0 || delta>1.75 || allowed!=mayClose ||
@@ -586,6 +624,10 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     if (!walking) {
         since = t;
         shown = 0;
+        if (!frameTimer) {
+            frameTimer = [NSTimer scheduledTimerWithTimeInterval:0.03 target:self
+                selector:@selector(draw:) userInfo:nil repeats:YES];
+        }
         [overlay setAlphaValue:0];
     } else shown += delta;
     walking = YES;

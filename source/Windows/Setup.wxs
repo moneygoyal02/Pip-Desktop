@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="*" Name="Pip Desktop" Language="1033" Version="0.4.0" Manufacturer="Pip Desktop"
+  <Product Id="*" Name="Pip Desktop" Language="1033" Version="0.4.1" Manufacturer="Pip Desktop"
            UpgradeCode="54B83F97-382C-4D28-B659-7CD7425DDBC2">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited"
              Description="Pip Desktop - local focus timer for Brave and Chrome"/>
