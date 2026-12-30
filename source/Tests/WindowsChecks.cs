@@ -15,7 +15,7 @@ namespace PipDesktop {
         static Snapshot Example() {
             return new Snapshot {
                 Window = new IntPtr(712), Count = 2, Site = 0, Key = "selected",
-                Button = "native-close", Address = "instagram.com/sample/", X = 700, Y = 24
+                Button = "native-close", Peer = "other-tab", Address = "instagram.com/sample/", X = 700, Y = 24
             };
         }
         static void TrustAndScheduling() {
@@ -167,6 +167,184 @@ namespace PipDesktop {
                 "DM from Story ends the visit");
             Check(clock.Tick("viewer", Feeds.Which(other), "close", true, config, 19).Seconds==15,
                 "fresh timer after an excluded route");
+        }
+        static void GuardedVisits() {
+            var config = new Settings { Seconds=15, Feeds=3, Close=true, Scope=Access.Regular };
+            foreach (bool editing in new[] { true, false }) {
+                var clocks = new Clocks();
+                int actions=0, reminders=0;
+                if (editing) clocks.OnEdit("one",0,0);
+                for (int second=1; second<=48; second++) {
+                    var state = clocks.Tick("one",0,"button",true,config,second);
+                    if (!state.Done) continue;
+                    if (state.Close) actions++;
+                    else reminders++;
+                    // Model the user cancelling an attempted close, or staying
+                    // on the same tab after a reminder with a draft present.
+                    clocks.FinishCycle("one",state.Close);
+                }
+                Check(actions==(editing ? 0 : 1) && reminders+actions==3, "guard survives three full cycles");
+                Check(clocks.HasVisits && !clocks.NeedsButton(config), "guarded visit needs no close lookup");
+                clocks.RestartTimers();
+                Check(!clocks.Tick("one",0,"button",true,config,55).Close, "snoozing keeps a draft protected");
+                Check(clocks.Tick("two",0,"button",true,config,56).Close, "guard belongs to one tab");
+                Check(!clocks.Tick("one",0,"button",true,config,3700).Close, "idle timeout never restores authority");
+                clocks.Leave("one");
+                Check(clocks.Tick("one",0,"button",true,config,3701).Close, "explicit departure ends visit");
+                clocks.Clear();
+                Check(!clocks.HasVisits, "revocation forgets retained visits");
+            }
+            var many = new Clocks();
+            many.OnEdit("draft",0,0);
+            for (int i=1; i<=180; i++) many.Tick("other-"+i,0,"button",true,config,i);
+            Check(!many.Tick("draft",0,"button",true,config,181).Close, "evict inactive unguarded visits first");
+            many.Pause();
+            many.OnEdit(null,0,182);
+            many.Leave(null);
+            Check(!many.Tick("draft",0,"button",true,config,183).Close, "null key never clears a draft");
+        }
+        static void ChangingControls() {
+            var config = new Settings { Seconds=15, Scope=Access.Regular };
+            foreach (bool closing in new[] { false, true }) {
+                config.Close = closing;
+                foreach (string drift in new[] { "count", "button", "available", "position", "dpi" }) {
+                    var clock = new Clocks();
+                    Indication state = null;
+                    int last=15;
+                    bool steady=true, early=false;
+                    for (int tick=0;tick<=60;tick++) {
+                        bool flicker = tick>24 && tick%2!=0;
+                        string button = drift=="button" && flicker ? "new" : "original";
+                        bool available = drift!="available" || !flicker;
+                        int tabs = drift=="count" && flicker ? 3 : 2;
+                        double scale = drift=="dpi" && flicker ? 1.25 : 1;
+                        double x = drift=="position" && flicker ? 135 : 100;
+                        state=clock.Tick("feed",0,button,available,config,tick*0.25,null,tabs,x,24,scale);
+                        steady &= state.Seconds<=last && state.Seconds==Math.Max(1,(int)Math.Ceiling(15-tick*0.25));
+                        early |= state.Done && tick<60;
+                        last=state.Seconds;
+                    }
+                    Check(steady && !early, "countdown stays live during "+drift);
+                    Check(state.Done && !state.Close, "unstable target ends as reminder: "+drift);
+                }
+            }
+            var oneMove = new Clocks();
+            Indication step = null;
+            for (int i=0;i<=18;i++) step=oneMove.Tick("feed",0,"button",true,config,i,null,2,i<15 ? 200 : 240,19);
+            Check(!step.Done && step.Walk && step.Close,"one move needs a fresh visible warning");
+            step=oneMove.Tick("feed",0,"button",true,config,19,null,2,240,19);
+            Check(step.Done && step.Close,"stable new location can be reverified");
+            Check(oneMove.Tick("feed",0,"button",true,config,20,null,251)==null,"out-of-range tab count");
+            var a=Example();
+            var b=Example();
+            b.Scale=1.5;
+            Check(!a.SameIdentity(b),"mixed DPI final check");
+            b=Example();
+            b.Right=900;
+            Check(!a.SameIdentity(b),"resized window before press");
+            b=Example();
+            b.Button=b.Key;
+            Check(!b.Identified,"button and tab must be distinct");
+            b=Example();
+            b.X=Double.NaN;
+            Check(!b.Identified,"invalid control location");
+            a.Right=1400;
+            Check(Walker.FitsWarning(a,0,0,1920,1040),"on screen");
+            a.X=-610;
+            a.Right=100;
+            Check(Walker.FitsWarning(a,-1920,0,0,1080),"negative-coordinate monitor");
+            a.X=-30;
+            Check(!Walker.FitsWarning(a,-1920,0,0,1080),"clipped countdown");
+            a.X=-610;
+            a.Scale=2;
+            a.Y=18;
+            Check(!Walker.FitsWarning(a,-1920,0,0,1080),"hidden high-DPI tab bar");
+            a.Y=48;
+            Check(Walker.FitsWarning(a,-1920,0,0,1080),"high-DPI screen");
+        }
+        static void NarrowRoutes() {
+            foreach (string leaf in new[] { "upload", "COMPOSE", "inbox", "new", "edit", "archive", "drafts", "privacy", "accounts", "delete", "logout", "messages", "settings" }) {
+                Check(Feeds.Which("instagram.com/"+leaf+"/")<0, "reserved page not a profile: "+leaf);
+                Check(Feeds.Which("instagram.com/_u/"+leaf+"/")<0, "reserved profile alias: "+leaf);
+                Check(Feeds.Which("instagram.com/reels/"+leaf+"/")<0, "not a Reel: "+leaf);
+            }
+            foreach (string url in new[] { "instagram.com/p/C45Z0b-aq__", "https://www.instagram.com/reel/C4Ja3DR83ST/",
+                "instagram.com/demo.user/p/C44TJN55SsA/?view=grid", "m.instagram.com/user/reel/C42AAQWDDou/#post" }) {
+                Check(Feeds.Which(url,true)==0 && Feeds.Which(url)==0,"valid in-page media viewer");
+            }
+            foreach (string url in new[] { "instagram.com/explore/", "instagram.com/p/short", "instagram.com/direct/p/A1234567890/",
+                "instagram.com/p/A1112223334/edit/", "instagram.com/direct/?go=/reel/C45Z0b-aq__", "instagram.com/settings/reel/C45Z0b-aq__",
+                "instagram.com/stories/upload/123", "instagram.com/reels/", "instagram.com/p/C45Z0b-aq__\n.../edit",
+                "https://youtube.com/shorts/C45Z0b-aq__", "instagram.com@foo.invalid/p/C45Z0b-aq__" }) {
+                Check(Feeds.Which(url,true)<0,"restricted modal route");
+            }
+            foreach (string url in new[] { "instagram.com/"+new string('x',513), "instagram.com/a\nb/", "instagram.com/..",
+                "instagram.com:443/", "instagram.com/ab%2fcd", "instagram.com/…", "instagram.com/?"+new string('q',4096),
+                "tiktok.com/messages", "tiktok.com/upload", "youtube.com/shorts/create", "youtube.com/watch?v=feed", "reddit.com/r/ex/submit/",
+                "reddit.com/message/inbox", "x.com/i/flow/login", "x.com/compose/post", "x.com/messages?go=/home" }) {
+                Check(Feeds.Which(url)<0,"unexpected monitoring outside selected feeds");
+            }
+            foreach (string url in new[] { "instagram.com/demo/reels/", "www.tiktok.com/following?from=home", "youtube.com/shorts/Ab1_xyDrr2A#sample", "reddit.com/r/test/new/", "x.com/explore/" }) {
+                Check(Feeds.Which(url)>=0,"existing feed no longer recognized");
+            }
+        }
+        static void LastTabSafety() {
+            var before = Example();
+            var after = Example();
+            after.Peer = null;
+            Check(!after.Identified && !before.SameIdentity(after),"a count is not independent proof of a second tab");
+            after.Peer = "different-tab";
+            Check(!before.SameIdentity(after),"different peer despite unchanged count");
+            var selected = new Rect(121,91,311,44);
+            var normal = new Rect(429,91,311,44);
+            var shrinking = new Rect(429,91,177,44);
+            before.Peer = Browser.PeerToken("second",normal,selected,1);
+            after.Peer = Browser.PeerToken("second",shrinking,selected,1);
+            Check(before.Identified && after.Identified && !before.SameIdentity(after),"animated closing peer invalidates old action");
+            Check(Browser.PeerToken("second",Rect.Empty,selected,1)==null,"invisible peer");
+            Check(Browser.PeerToken("second",selected,selected,1)==null,"overlapping duplicate");
+            Check(Browser.PeerToken("second",new Rect(430,91,3,44),selected,1)==null,"collapsed tab");
+            Check(Browser.PeerToken("second",new Rect(430,192,100,44),selected,1)==null,"other row");
+            Check(Browser.PeerToken(null,normal,selected,1)==null,"unknown peer identity");
+            var timer = new Clocks();
+            var config = new Settings { Seconds=15, Scope=Access.Regular, Close=true };
+            Indication step=null;
+            for (int i=0;i<=15;i++) step=timer.Tick("active",0,"button",true,config,i,null,2,410,100,1,
+                i==15 ? after.Peer : before.Peer);
+            Check(!step.Done && step.Walk,"shrinking peer cancels last second");
+            for (int i=16;i<=20;i++) step=timer.Tick("active",0,"",false,config,i,null,1,410,100,1,null);
+            Check(step.Done && !step.Close,"last real tab can only be nudged");
+            Check(Sampling.SettleMs>=350 && Sampling.SettleMs<600,"bounded settling interval");
+            Check(Sampling.OnTime(0.41,0.42,0.70),"ordinary confirmation");
+            Check(!Sampling.OnTime(0.40,11.9,0.70),"suspend during settlement");
+            Check(!Sampling.OnTime(0.40,-0.3,0.70),"clock rollback during settlement");
+            Check(!Sampling.OnTime(1.35,1.35,1.1),"overdue final action");
+        }
+        static void AdaptiveSampling() {
+            foreach (int limit in Settings.Limits) {
+                foreach (bool closing in new[] {false,true}) {
+                    var config = new Settings { Seconds=limit, Close=closing, Scope=Access.Regular };
+                    var clocks = new Clocks();
+                    int reads=0, searches=0, elapsed=0;
+                    bool searchedEarly=false, missed=false;
+                    Indication state=null;
+                    while (elapsed <= (limit+2)*1000) {
+                        bool scan=clocks.NeedsButton(config);
+                        if (scan) searches++;
+                        if (scan && elapsed<(limit-11)*1000) searchedEarly=true;
+                        state=clocks.Tick("timed",0,scan ? "button" : "",scan,config,elapsed/1000.0);
+                        reads++;
+                        if (state.Walk && closing && !state.Close) missed=true;
+                        if (state.Done) break;
+                        elapsed+=Sampling.DelayMs(true,true,0,state.Seconds);
+                    }
+                    Check(state.Done && elapsed>=limit*1000 && elapsed<limit*1000+500,"cadence deadline "+limit);
+                    Check(!searchedEarly && !missed && (closing ? searches>0 && searches<51 : searches==0),"deferred search "+limit);
+                    Check(state.Close==closing && (limit<60 || reads<limit*3),"less work before the warning "+limit);
+                }
+            }
+            Check(Sampling.DelayMs(true,true,0,16)==500 && Sampling.DelayMs(true,true,0,15)==225,"fast final approach");
+            Check(Sampling.DelayMs(false,true,0,300)==0 && Sampling.DelayMs(true,true,300,300)==300000,"no new idle timer");
         }
         static void AccessChecks() {
             Check(new Settings().Scope == Access.Unset, "no default authority");
@@ -322,6 +500,11 @@ namespace PipDesktop {
                 for (int i=0; i<15;i++) state = t.Tick("first",0,"x",true,config,i);
                 Check(!t.Tick("first",0,"new",true,config,15).Done,"new button cancels pending close");
                 InstagramStories();
+                GuardedVisits();
+                ChangingControls();
+                NarrowRoutes();
+                LastTabSafety();
+                AdaptiveSampling();
                 AccessChecks();
                 PanelChecks();
                 Console.WriteLine(count + " timer, matching, safety and settings checks passed.");

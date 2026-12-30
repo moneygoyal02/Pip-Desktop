@@ -21,8 +21,8 @@ namespace PipDesktop {
         static extern int AccessibleChildren(IAccessible group, int start, int count,
             [Out,MarshalAs(UnmanagedType.LPArray,SizeParamIndex=2)] object[] results, out int fetched);
 
-        // The public IAccessible2 interface extends IAccessible. Only the documented
-        // get_uniqueID method is used; the other COM entries are not invoked.
+        // Public IAccessible2, after IDispatch and IAccessible. These calls
+        // read the editable state and stable control IDs, not field contents.
         [ComImport, Guid("6D5140C1-7436-11CE-8034-00AA006009FA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         interface IAccServices {
             [PreserveSig] int QueryService(ref Guid service, ref Guid iid,
@@ -30,20 +30,79 @@ namespace PipDesktop {
         }
         [ComImport, Guid("E89F726E-C4F4-4C19-BB19-B647D7FA8478"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         interface IAccessible2Id {
-            // IDispatch, IAccessible, then the 13 IA2 methods preceding uniqueID.
-            void _VtblGap1_38();
+            // 25 inherited entries + 7 IA2 entries before states, then 5 to skip.
+            void _VtblGap1_32();
+            [PreserveSig] int get_states(out int flags);
+            void _VtblGap2_5();
             [PreserveSig] int get_uniqueID(out int identity);
         }
-        static int ObjectId(IAccessible obj) {
+        // The classic API maps alerts and dialogs to the same MSAA role.
+        // Query only the semantic role, never the full attribute collection.
+        [ComImport, Guid("6D5140C1-7436-11CE-8034-00AA006009FA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IRoleServices {
+            [PreserveSig] int QueryRole(ref Guid service, ref Guid iid,
+                [MarshalAs(UnmanagedType.Interface)] out IAccRole instance);
+        }
+        [ComImport, Guid("6C9430E9-299D-4E6F-BD01-A82A1E88D3FF"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IAccRole {
+            void _VtblGap1_43();
+            [PreserveSig] int get_attribute([MarshalAs(UnmanagedType.BStr)] string name,
+                [MarshalAs(UnmanagedType.Struct)] out object value);
+        }
+        static bool PlainDialog(IAccessible obj) {
+            var provider = obj as IRoleServices;
+            if (provider == null) return false;
+            var sid = typeof(IAccessible).GUID;
+            var iid = typeof(IAccRole).GUID;
+            IAccRole role;
+            object value;
+            if (provider.QueryRole(ref sid, ref iid, out role)!=0 || role==null) return false;
+            if (role.get_attribute("xml-roles",out value)!=0) return false;
+            return String.Equals(value as string,"dialog",StringComparison.OrdinalIgnoreCase);
+        }
+        static IAccessible2Id Metadata(IAccessible obj) {
             var services = obj as IAccServices;
-            if (services == null) return 0;
+            if (services == null) return null;
             var sid = typeof(IAccessible).GUID;
             var iid = typeof(IAccessible2Id).GUID;
             IAccessible2Id ia;
+            return services.QueryService(ref sid, ref iid, out ia) == 0 ? ia : null;
+        }
+        static int ObjectId(IAccessible obj) {
+            var ia = Metadata(obj);
             int identity;
-            if (services.QueryService(ref sid, ref iid, out ia) != 0 || ia == null ||
-                ia.get_uniqueID(out identity) != 0) return 0;
-            return identity;
+            return ia != null && ia.get_uniqueID(out identity) == 0 ? identity : 0;
+        }
+        // Legacy UIA collapses dialogs and contenteditable controls to Custom.
+        // Follow only focus and its ancestors, never the document's children.
+        internal static int CustomFocus(IntPtr document, bool editing, out bool webDialog) {
+            const int Document=15, Dialog=18, Window=9, Menu=11, MenuItem=12, ComboBox=46;
+            const int Editable=0x8; // IA2_STATE_EDITABLE
+            webDialog = false;
+            var id = typeof(IAccessible).GUID;
+            IAccessible root;
+            if (AccessibleObjectFromWindow(document,0xfffffffc,ref id,out root) != 0 ||
+                root == null || (int)root.get_accRole(0) != Document) return -1;
+            var focused = root.accFocus as IAccessible;
+            if (focused == null || ((int)focused.get_accState(0) & Focused) == 0) return -1;
+            for (int depth=0; focused!=null && depth<24; depth++) {
+                int role = (int)focused.get_accRole(0);
+                if (role==Document) return editing ? 1 : 0;
+                if (role==Window || role==Menu || role==MenuItem || role==Toolbar || role==Tab) return -1;
+                if (role==Dialog) {
+                    if (webDialog || !PlainDialog(focused)) return -1;
+                    webDialog = true;
+                }
+                if (role==TextField || role==ComboBox) editing = true;
+                if (!editing && (depth==0 || role==Group)) {
+                    var metadata = Metadata(focused);
+                    int state;
+                    if (metadata==null || metadata.get_states(out state)!=0) return -1;
+                    if ((state & Editable)!=0) editing = true;
+                }
+                focused = focused.accParent as IAccessible;
+            }
+            return -1;
         }
 
         static object[] Children(IAccessible node) {
@@ -108,7 +167,8 @@ namespace PipDesktop {
                 field.get_accName(0)!="Address and search bar") return null;
             return Browser.Active(window) && current() ? field.get_accValue(0) : null;
         }
-        static void InspectChildren(IAccessible node, int depth, ref int budget, ref int count, ref IAccessible chosen) {
+        static void InspectChildren(IAccessible node, int depth, ref int budget, ref int count,
+                                    ref IAccessible chosen, ref IAccessible peer) {
             if (depth > 5) throw new InvalidOperationException();
             foreach (object item in Children(node)) {
                 if (--budget < 0) throw new InvalidOperationException();
@@ -116,14 +176,23 @@ namespace PipDesktop {
                 if (child == null) throw new InvalidOperationException();
                 int role = (int)child.get_accRole(0);
                 if (role == Pane || role == Group) {
-                    InspectChildren(child,depth+1,ref budget,ref count,ref chosen);
+                    InspectChildren(child,depth+1,ref budget,ref count,ref chosen,ref peer);
                 } else if (role == Tab) {
                     count++;
-                    if (((int)child.get_accState(0) & Selected) == 0) continue;
+                    if (((int)child.get_accState(0) & Selected) == 0) {
+                        if (peer==null) peer=child;
+                        continue;
+                    }
                     if (chosen != null) throw new InvalidOperationException();
                     chosen = child;
                 }
             }
+        }
+        static string PeerProof(IAccessible peer, int selected, Rect rect, double scale) {
+            if (peer==null || (int)peer.get_accRole(0)!=Tab ||
+                ((int)peer.get_accState(0) & (Selected|Hidden|Disabled))!=0) return null;
+            int id=ObjectId(peer);
+            return id==0 || id==selected ? null : Browser.PeerToken("ia2/"+id,Box(peer),rect,scale);
         }
         static bool IsClose(IAccessible control) {
             if (control == null || (int)control.get_accRole(0) != Button ||
@@ -133,21 +202,24 @@ namespace PipDesktop {
             string label = control.get_accName(0);
             return label == "Close" || label == "Close tab";
         }
-        internal Snapshot Read(IntPtr w, int pid, Rect window, double scale, int site, bool editing, string address) {
+        internal Snapshot Read(IntPtr w, int pid, Rect window, double scale, int site, bool editing, string address, bool seekClose) {
             if (strip == null || Box(strip).Height > 76*scale || ((int)strip.get_accState(0)&Hidden) != 0) return null;
-            IAccessible chosen = null;
+            IAccessible chosen = null, peer = null;
             int count = 0, budget = 360;
-            InspectChildren(strip,0,ref budget,ref count,ref chosen);
+            InspectChildren(strip,0,ref budget,ref count,ref chosen,ref peer);
             if (count < 1 || count > 250 || chosen == null || ((int)chosen.get_accState(0)&Hidden)!=0) return null;
             int tabId = ObjectId(chosen);
             Rect rect = Box(chosen);
             if (tabId == 0 || rect.Width<15*scale || rect.Height<5 || rect.Height>70*scale || rect.Top>window.Top+58*scale) return null;
+            bool actionable = seekClose && site>=0 && !editing && count>1 && rect.Width>=50*scale;
             var result = new Snapshot {
                 Window=w, Count=count, Key=pid+"/"+w.ToInt64()+"/ia2/"+tabId, Button="",
-                Address=site<0 ? null : address, Site=site, Editing=editing,
+                Address=actionable ? address : null, Site=site, Editing=editing,
                 X=rect.Right-13*scale, Y=rect.Top+rect.Height*0.5, Right=window.Right, Scale=scale
             };
-            if (site<0 || editing) return result;
+            if (!actionable) return result;
+            result.Peer = PeerProof(peer,tabId,rect,scale);
+            if (result.Peer==null) return result;
             foreach (object item in Children(chosen)) {
                 var control = item as IAccessible;
                 if (!IsClose(control)) continue;
@@ -161,15 +233,14 @@ namespace PipDesktop {
                 result.Button = "ia2/" + buttonId;
                 result.X = x;
                 result.Y = y;
-                if (rect.Width >= 50*scale && count>1) {
-                    result.Press = delegate(Func<bool> authorized) {
-                        if (!IsClose(control) || ObjectId(control)!=buttonId || ObjectId(chosen)!=tabId ||
-                            ((int)chosen.get_accState(0) & (Selected|Hidden|Disabled)) != Selected ||
-                            !Browser.Active(w) || !authorized()) return false;
-                        control.accDoDefaultAction(0);
-                        return true;
-                    };
-                }
+                result.Press = delegate(Func<bool> authorized) {
+                    if (result.Peer!=PeerProof(peer,tabId,rect,scale) || !IsClose(control) ||
+                        ObjectId(control)!=buttonId || ObjectId(chosen)!=tabId ||
+                        ((int)chosen.get_accState(0) & (Selected|Hidden|Disabled)) != Selected ||
+                        !Browser.Active(w) || !authorized()) return false;
+                    control.accDoDefaultAction(0);
+                    return true;
+                };
             }
             return result;
         }

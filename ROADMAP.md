@@ -14,11 +14,16 @@ Each row is a proposed milestone, not a shipping claim. Keep each browser adapte
 | v0.4.1 | Reduce idle work and strengthen consent. Reproduce former timer bugs on Brave and Chrome first. | No periodic feed sampling while paused, no animation timer while hidden, at most one in-flight inspection, fresh opt-in before closing. Windows and Mac must pass their own tests. |
 | v0.4.2 | Remember one-time address permission and move revocation to Privacy. Keep closing session-only. | No implicit grants during upgrades. Verify default skips before address reads, revocation, persistence and restricted coverage in each browser on both platforms. |
 | v0.4.3 | Preserve the Instagram timer when moving from the feed to Stories and Highlights. | Test same-tab advances on both platforms, including the visible warning, safe handling of replies, separate tabs and last-second target changes. |
+| v0.4.4 | Separate timekeeping from closure, protect edits and verify a second tab. Reduce native calls before warnings. | Exercise strip churn, failed closes, editor focus, repeated reminders, late removal of the other tab, multi-monitor bounds and missed wake-ups. Compare inspection counts separately from CPU/battery use. |
 | v0.5.0-alpha.1 | Separate native discovery from timer policy. Port Brave and Chrome to that interface. Add **Edge**, Windows first, then Mac. | First read-only detection, then reminder, then a verified close in disposable profiles. No regression in existing browsers. |
 | v0.5.0-alpha.2 | Investigate **Firefox** independently on Windows and Mac and **Safari** on Mac. | Record field role, stable tab identity, selected state and close action per browser. No shortcut or guessed click when an action is unavailable. |
 | v0.5.0-alpha.3 | Test **Opera, Opera GX, Vivaldi** and evaluate **Arc** and vertical layouts as independent cases. | Chromium lineage is not proof of compatibility. Ship only the demonstrated capability on each OS. Leave unsupported layouts off. |
 | v0.5.0-beta.1 | Small opt-in pilot, battery measurements, accessibility and clean uninstall tests. | Publish the compatibility table, limitations, local privacy notice, regression results and a rollback procedure. Resolve every wrong-tab or unexpected-close defect before expansion. |
 | v0.5.0 | Signed public release for the combinations that pass. | Verify publisher identity, clean installations, versioned releases, checksums and launch on clean machines. If a combination fails, withhold that feature, not its guardrails. |
+
+### Preview checkpoint · 0.4.4-dev
+
+Synthetic Windows tests covered both a successful foreground-timer path with controlled focus and the case where a neighboring tab disappears at the deadline. A separate simulation compared the Windows and Mac timing policies. Still required: real focus and live feeds on both platforms, localized controls, guest windows, heavy loads, actual sleep/wake, multi-monitor layouts, longer resource traces, package upgrades and native Mac checks. The 0.4-second safety hold is included in the end-to-end timing target.
 
 ### Preview checkpoint · 0.4.3-dev
 

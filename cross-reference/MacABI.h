@@ -60,6 +60,7 @@ __attribute__((objc_root_class))
 - (BOOL)hasPrefix:(NSString*)s;
 - (BOOL)containsString:(NSString*)s;
 - (NSString*)lowercaseString;
+- (NSString*)substringToIndex:(NSUInteger)n;
 - (BOOL)canBeConvertedToEncoding:(NSUInteger)e;
 - (NSArray*)componentsSeparatedByString:(NSString*)string;
 @end
@@ -199,6 +200,7 @@ __attribute__((objc_root_class))
 @interface NSScreen : NSObject
 + (NSArray*)screens;
 - (NSRect)frame;
+- (NSRect)visibleFrame;
 @end
 @interface NSWindow : NSObject
 - (instancetype)initWithContentRect:(NSRect)rect styleMask:(NSUInteger)m backing:(NSUInteger)b defer:(BOOL)defer;
@@ -263,4 +265,5 @@ extern CFTypeID AXValueGetTypeID(void);
 extern Boolean AXValueGetValue(AXValueRef v, int type, void* result);
 extern int AXUIElementSetMessagingTimeout(AXUIElementRef el, float t);
 extern int AXUIElementCopyAttributeValue(AXUIElementRef el, CFStringRef key, CFTypeRef* result);
+extern int AXUIElementIsAttributeSettable(AXUIElementRef el, CFStringRef key, Boolean* yes);
 extern int AXUIElementPerformAction(AXUIElementRef el, CFStringRef action);

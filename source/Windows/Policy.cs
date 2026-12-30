@@ -96,6 +96,7 @@ namespace PipDesktop {
     // A toolbar often omits the scheme and www. Reject credentials, lookalike
     // hosts, paths outside the selected feeds and anything the bar truncates.
     internal static class Feeds {
+        static readonly char[] suffix = { '?', '#' };
         static readonly Regex[] rules = Read();
         static Regex[] Read() {
             var list = new List<Regex>();
@@ -106,22 +107,24 @@ namespace PipDesktop {
                     if (row.Length != 0) list.Add(new Regex(row, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50)));
                 }
             }
-            if (list.Count != 5) throw new InvalidDataException("Invalid site rules");
+            if (list.Count != Settings.Sites.Length + 1) throw new InvalidDataException("Invalid site rules");
             return list.ToArray();
         }
         internal static int Which(string address, bool viewerOnly = false) {
             if (String.IsNullOrEmpty(address) || address.Length > 4096 || address.Contains("\u2026")) return -1;
-            int end = address.IndexOfAny(new char[]{'?', '#'});
+            int end = address.IndexOfAny(suffix);
             string path = end < 0 ? address : address.Substring(0, end);
-            if (path.Length > 512 || path.Any(ch => ch < 33 || ch > 126 || ch == '\\')) return -1;
-            // A web dialog is eligible only on a validated Instagram Story.
-            // Match the first path component, never a link in a query or fragment.
-            if (viewerOnly) {
-                int start = path.IndexOf('/', path.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ? 8 : 0);
-                if (start < 0 || !path.Substring(start).StartsWith("/stories/", StringComparison.Ordinal)) return -1;
-                return rules[0].IsMatch(path) ? 0 : -1;
+            if (path.Length > 512) return -1;
+            for (int i = 0; i < path.Length; i++) {
+                char c = path[i];
+                if (c < 33 || c > 126 || c == '\\') return -1;
             }
-            for (int i = 0; i < rules.Length; i++) if (rules[i].IsMatch(path)) return i;
+            try {
+                // The last expression is a second, narrower gate for embedded
+                // Instagram viewers. It cannot independently authorize a site.
+                if (viewerOnly) return rules[0].IsMatch(path) && rules[Settings.Sites.Length].IsMatch(path) ? 0 : -1;
+                for (int i = 0; i < Settings.Sites.Length; i++) if (rules[i].IsMatch(path)) return i;
+            } catch (RegexMatchTimeoutException) { return -1; }
             return -1;
         }
     }
@@ -129,10 +132,16 @@ namespace PipDesktop {
     // No monitoring pulse until Start. A snooze schedules its expiry, not a
     // sequence of wake-ups to update a tooltip the user cannot currently see.
     internal static class Sampling {
-        internal static int DelayMs(bool running, bool active, double snoozeLeft) {
+        internal const int SettleMs = 400;
+        internal static bool OnTime(double elapsed, double wall, double maxAge) {
+            return elapsed >= 0 && elapsed < maxAge && wall >= 0 && wall < maxAge && Math.Abs(wall-elapsed)<0.25;
+        }
+        internal static int DelayMs(bool running, bool active, double snoozeLeft, int secondsLeft = 0) {
             if (!running) return 0;
             if (snoozeLeft > 0) return (int)Math.Ceiling(Math.Min(300, snoozeLeft) * 1000);
-            return active ? 225 : 900;
+            if (!active) return 900;
+            // Long visits need fewer native inspections, not coarser timekeeping.
+            return secondsLeft > 15 ? 500 : 225;
         }
     }
 
@@ -140,6 +149,7 @@ namespace PipDesktop {
         internal double Fraction;
         internal int Seconds;
         internal bool Walk, Close, Done;
+        internal string Detail;
     }
 
     // Progress is per native tab, not per address. Never store a URL in the clock.
@@ -149,42 +159,84 @@ namespace PipDesktop {
         sealed class Record {
             internal int Site;
             internal double Spent, Seen;
-            internal bool Draft;
+            internal bool Draft, Attempted;
         }
         readonly Dictionary<string,Record> sessions = new Dictionary<string,Record>();
         Record active;
-        string target;
+        string target, otherTab;
         int tabCount;
-        double last, lastWall, shown;
+        double last, lastWall, shown, anchorX, anchorY, anchorScale;
         bool walking, action;
+        int changes;
+        internal bool HasVisits { get { return sessions.Count != 0; } }
+        internal bool NeedsButton(Settings config) {
+            if (!config.Close || !config.Allowed) return false;
+            // Allow three seconds of headroom before the eight-second walk.
+            // Include paused visits, so a late tab switch is ready to recheck.
+            foreach (var visit in sessions.Values) {
+                if (config.Enabled(visit.Site) && !visit.Draft && !visit.Attempted &&
+                    config.Seconds - visit.Spent <= 11) return true;
+            }
+            return false;
+        }
         internal void Pause() {
             active = null;
-            target = null;
+            target = otherTab = null;
             shown = 0;
+            changes = 0;
             walking = false;
         }
         internal void Clear() { sessions.Clear(); Pause(); }
-        internal void Complete(string key) { sessions.Remove(key); Pause(); }
+        internal void RestartTimers() {
+            // Snooze and a new limit reset time, but do not make drafts safe.
+            foreach (var visit in sessions.Values) visit.Spent = 0;
+            Pause();
+        }
+        internal void Leave(string key) {
+            if (!String.IsNullOrEmpty(key)) sessions.Remove(key);
+            Pause();
+        }
+        internal void FinishCycle(string key, bool attempted) {
+            // A reminder is not a new visit. Record the attempt BEFORE native
+            // verification so a cancelled close or focus change cannot retry it.
+            Record rec;
+            if (!String.IsNullOrEmpty(key) && sessions.TryGetValue(key, out rec)) {
+                rec.Spent = 0;
+                rec.Attempted |= attempted;
+                if (!rec.Draft && !rec.Attempted) sessions.Remove(key);
+            }
+            Pause();
+        }
         internal void OnEdit(string key, int site, double now) {
-            if (site >= 0) Get(key, site, now).Draft = true;
+            if (site >= 0 && !String.IsNullOrEmpty(key)) Get(key, site, now).Draft = true;
             Pause();
         }
         Record Get(string key, int site, double now) {
             Record item;
-            if (!sessions.TryGetValue(key, out item) || item.Site != site || now - item.Seen > 3600) {
-                if (sessions.Count >= 128) sessions.Remove(sessions.OrderBy(x => x.Value.Seen).First().Key);
+            if (!sessions.TryGetValue(key, out item) || item.Site != site) {
+                if (item == null && sessions.Count >= 128) {
+                    // Prefer to evict an unprotected, inactive visit.
+                    var oldest = sessions.OrderBy(x => x.Value.Draft || x.Value.Attempted)
+                        .ThenBy(x => x.Value.Seen).First();
+                    sessions.Remove(oldest.Key);
+                }
                 item = new Record { Site = site };
                 sessions[key] = item;
+            } else if (now - item.Seen > 3600) {
+                // A long absence expires timing, not a known draft or attempted close.
+                item.Spent = 0;
             }
             item.Seen = now;
             return item;
         }
         internal Indication Tick(string key, int site, string button, bool available,
-                                 Settings config, double now, double? wallTime = null, int count = 2) {
-            if (String.IsNullOrEmpty(key) || count < 1) { Pause(); return null; }
-            if (!config.Enabled(site)) { Complete(key); return null; }
+                                 Settings config, double now, double? wallTime = null, int count = 2,
+                                 double x = 0, double y = 0, double scale = 1, string peer = null) {
+            if (String.IsNullOrEmpty(key) || count < 1 || count > 250) { Pause(); return null; }
+            if (!config.Enabled(site)) { Leave(key); return null; }
             var rec = Get(key, site, now);
-            bool mayClose = config.Close && available && !rec.Draft && count > 1 && !String.IsNullOrEmpty(button);
+            bool eligible = config.Close && available && !rec.Draft && !rec.Attempted && count > 1 &&
+                !String.IsNullOrEmpty(button);
             double wall = wallTime ?? now;
             double dt = now - last;
             double wallStep = wall - lastWall;
@@ -192,25 +244,42 @@ namespace PipDesktop {
             // must pause the walk, never spend a user's remaining seconds.
             bool interrupted = dt < 0 || dt > 1.75 || wallStep < -0.10 || wallStep > 1.75 ||
                 Math.Abs(wallStep - dt) > 0.75;
-            if (active != rec || interrupted || target != button || tabCount != count || mayClose != action) {
-                dt = 0;
-                walking = false;
-                shown = 0;
-            }
+            bool continuous = active == rec && !interrupted;
+            if (!continuous) dt = 0;
             rec.Spent = Math.Min(config.Seconds, rec.Spent + dt);
             int left = Math.Max(1, (int)Math.Ceiling(config.Seconds - rec.Spent));
             bool warn = rec.Spent >= config.Seconds - 8;
-            if (warn && walking) shown += dt;
-            else shown = 0;
+
+            // The clock follows the selected tab. The right to close follows
+            // a stable button. Never freeze time if a toolbar is refreshing.
+            bool first = !continuous || !walking || !warn;
+            if (first) changes = 0;
+            bool moved = Math.Abs(anchorX - x) > 2 || Math.Abs(anchorY - y) > 2 ||
+                Math.Abs(anchorScale - scale) > 0.01;
+            bool changed = !first && changes < 2 && (eligible != action ||
+                (eligible && (target != button || tabCount != count || peer != otherTab || moved)));
+            if (changed) changes++;
+            bool mayClose = eligible && changes < 2;
+            if (first || changed) {
+                shown = 0;
+                anchorX = x;
+                anchorY = y;
+                anchorScale = scale;
+            } else shown += dt;
             active = rec;
             tabCount = count;
             lastWall = wall;
             target = button;
+            otherTab = peer;
             action = mayClose;
             last = now;
             walking = warn;
             return new Indication {
                 Seconds = left, Walk = warn, Close = mayClose,
+                Detail = mayClose ? "Close" : !config.Close ? "Nudge" :
+                    rec.Draft ? "Nudge: draft protected" : rec.Attempted ? "Nudge: no retry" :
+                    changes >= 2 ? "Nudge: tab bar changed" : count == 1 ? "Nudge: last tab" :
+                    !warn ? "Close if safe" : "Nudge: no safe button",
                 Fraction = Math.Min(1.0, (shown + 0.02) / Math.Max(3.50, config.Seconds - rec.Spent + shown - 0.50)),
                 Done = rec.Spent >= config.Seconds && shown >= 4
             };

@@ -51,7 +51,17 @@ namespace PipDesktop {
             frames.Interval = TimeSpan.FromMilliseconds(33);
             frames.Tick += delegate { Draw(); };
         }
-        internal void Update(Snapshot tab, Indication step) {
+        // IsWindowVisible is also true for a window outside the desktop. Keep
+        // the walk on the target monitor and require its countdown band to fit.
+        internal static bool FitsWarning(Snapshot tab, int left, int top, int right, int bottom) {
+            double s = tab.Scale;
+            return s >= 1 && s <= 10 && tab.X >= left + 2*s && tab.X + 65*s <= right &&
+                tab.Y >= top + 11*s && tab.Y + 11*s <= bottom && Math.Min(tab.Right,right) >= left + 90*s;
+        }
+        internal bool Update(Snapshot tab, Indication step) {
+            var point = new System.Drawing.Point((int)Math.Round(tab.X),(int)Math.Round(tab.Y));
+            var area = System.Windows.Forms.Screen.FromPoint(point).WorkingArea;
+            if (!FitsWarning(tab,area.Left,area.Top,area.Right,area.Bottom)) return false;
             double t = now();
             if (owner != tab.Window || !window.IsVisible || returning || step.Fraction < phase - 0.08) {
                 shownAt = t;
@@ -63,7 +73,7 @@ namespace PipDesktop {
             size = tab.Scale;
             closing = step.Close;
             y = tab.Y - 42 * size * 0.535;
-            first = tab.Right - 90 * size;
+            first = Math.Min(tab.Right,area.Right) - 90 * size;
             goal = Math.Min(first, tab.X - 42 * size * 0.037 + (closing ? 0 : 11 * size));
             digit.Text = step.Close ? step.Seconds.ToString() : "\u2713";
             pill.Background = step.Close ? coral : green;
@@ -72,6 +82,7 @@ namespace PipDesktop {
             if (!window.IsVisible) { window.Opacity=0; window.Show(); }
             frames.Start();
             Draw();
+            return window.IsVisible;
         }
         internal bool VisibleForClose() {
             return h != IntPtr.Zero && !returning && closing && window.IsVisible && window.Opacity > 0.95 &&

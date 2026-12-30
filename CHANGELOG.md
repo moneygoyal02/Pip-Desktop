@@ -1,6 +1,20 @@
 # Pip Desktop changes
 
-## Unreleased · 0.4.3-dev
+## Unreleased · 0.4.4-dev
+
+- Fixed a stuck countdown: repeated tab-count or button changes no longer stop time on the same focused feed. A changed target requires another visible warning. Repeated changes during that warning downgrade the action to a reminder. Keep the warning on the target display; pause if the countdown band would be clipped.
+- Preserve draft protection after subsequent nudges, a snooze or time-limit change. Do not keep retrying a close in the same visit. Detect more editable controls and distinguish supported single Instagram media dialogs from alerts, nested dialogs and native windows. Exclude additional account, upload, draft and compose paths.
+- A second tab can linger in accessibility data for several frames after closure. Keep the walk visible for a short cancellable settling period; recheck another tab’s identity and bounds, the selected tab, exact address, button and focus before acting. This reduces but cannot eliminate OS and browser race conditions.
+- Stop looking for close controls in Nudge mode. Defer button searches until a visit is near the warning. With no visit to clear, unrelated or disabled sites skip tab enumeration. Use half-second inspections during the early part of long timers and a faster cadence for the final 15 seconds. Surface fallback reasons in the tray/menu. No new account, telemetry or permission request.
+
+### Development verification
+
+- 398 offline Windows checks passed. The old clock stalled at nine seconds under repeated tab-strip changes and could authorize later closes after an edit. The replacement reached the 15-second deadline with a nudge under churn, and never armed in the three-cycle draft test.
+- Disposable Windows Brave 159 and Chrome 139 profiles, intercepted local pages and controlled foreground/focus. In each browser 12 eligible and seven excluded examples across the five feed families matched expectations. No close lookups in Nudge mode; no tab scans on muted routes without tracked visits. Tested 21 control/route cases per browser and late tab switches, address changes, editing, pause, revocation and last-tab removal. Separate fixture checks showed zero address reads in the tested private windows at default scope.
+- With the Windows dispatcher, visible-warning gate and native close path, five same-tab changes in a 15-second visit closed only the test feed at about 15.73 seconds in each browser. Removing the neighboring tab at the deadline prevented closing in both. These are individual controlled runs, not a latency distribution or live Instagram testing.
+- Windows and the portable timing functions extracted from the Mac source matched on 50,000 simulated samples. The scheduled Windows poll count in an uninterrupted 60-second simulation fell from 268 to 158; the 15-minute case fell from 4,001 to 1,838. This is not a measurement of CPU, memory or battery life. OS focus, actual permissions and live Mac behavior still need hands-on tests.
+
+## Previous development preview · 0.4.3-dev
 
 - Count Instagram Stories and Highlights as Instagram viewing. Keep the same timer when the selected tab moves between the feed, a profile and successive Stories. Ignore links to Stories in other pages’ queries and continue to exclude direct messages, upload and edit routes.
 - Recognize a Story viewer that the browser exposes as a dialog inside the page. Keep the native window and editing checks, and compare the dialog state as well as the address and tab before closing. No new permissions or saved data.

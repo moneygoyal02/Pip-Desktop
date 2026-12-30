@@ -28,23 +28,21 @@ static NSArray *rules;
 static int limits[] = {15,30,60,120,300,600,900};
 static int siteOf(NSString *url, BOOL viewerOnly) {
     if (!url || !url.length || url.length>4096 || [url containsString:@"\u2026"]) return -1;
-    NSString *base = [[url componentsSeparatedByString:@"?"] firstObject];
-    NSString *path = [[base componentsSeparatedByString:@"#"] firstObject];
-    if (!path.length || path.length>512 || ![path canBeConvertedToEncoding:NSASCIIStringEncoding]) return -1;
-    for (NSUInteger i=0;i<path.length;i++) {
-        unichar c = [path characterAtIndex:i];
-        if (c<33 || c>126 || c=='\\') return -1;
+    NSUInteger end = 0;
+    for (; end<url.length; end++) {
+        unichar c = [url characterAtIndex:end];
+        if (c=='?' || c=='#') break;
+        if (end>=512 || c<33 || c>126 || c=='\\') return -1;
     }
-    // A dialog inside web content is eligible only on the validated Story
-    // route. A query, fragment or later path component is not a viewer.
-    if (viewerOnly) {
-        NSArray *parts = [path componentsSeparatedByString:@"/"];
-        NSUInteger first = [[path lowercaseString] hasPrefix:@"https://"] ? 3 : 1;
-        if (parts.count<=first || ![[parts objectAtIndex:first] isEqualToString:@"stories"]) return -1;
-    }
-    for (NSUInteger i=0; i<(viewerOnly ? 1 : rules.count); i++) {
+    if (!end) return -1;
+    NSString *path = end==url.length ? url : [url substringToIndex:end];
+    NSRange span = NSMakeRange(0,end);
+    // The final expression is only a secondary filter on an Instagram match.
+    for (NSUInteger i=0; i<(viewerOnly ? 1 : 5); i++) {
         NSRegularExpression *rule = [rules objectAtIndex:i];
-        if ([rule numberOfMatchesInString:path options:0 range:NSMakeRange(0,path.length)]) return (int)i;
+        if (![rule numberOfMatchesInString:path options:0 range:span]) continue;
+        if (viewerOnly && ![[rules objectAtIndex:5] numberOfMatchesInString:path options:0 range:span]) return -1;
+        return (int)i;
     }
     return -1;
 }
@@ -60,7 +58,7 @@ static BOOL loadRules(void) {
         [out addObject:expression];
     }
     rules = out;
-    return rules.count == 5;
+    return rules.count == 6;
 }
 static pid_t frontBrowser(void) {
     NSRunningApplication *app = [[NSWorkspace sharedWorkspace] frontmostApplication];
@@ -101,13 +99,24 @@ static BOOL bounds(id obj, CGRect *box) {
     pid_t pid;
     int site;
     NSUInteger count;
-    id win, tab, button;
+    id win, tab, button, peer;
+    CGRect peerBox;
     NSString *address;
     double x, y, left;
     BOOL editing, privacyBlocked, webDialog;
 }
 @end
 @implementation Reading @end
+
+static BOOL samePeerBox(CGRect a, CGRect b) {
+    return absD(a.origin.x-b.origin.x)<=1 && absD(a.origin.y-b.origin.y)<=1 && absD(a.size.width-b.size.width)<=1;
+}
+static BOOL validPeer(id peer, id selected, CGRect selection, CGRect *box) {
+    if (!node(peer) || same(peer,selected) || !flag(peer,@"AXEnabled") || flag(peer,@"AXSelected") ||
+        flag(peer,@"AXValue") || !bounds(peer,box)) return NO;
+    return box->size.width>=15 && box->size.width<=800 && box->size.height>=5 && box->size.height<=76 &&
+        absD(box->origin.y-selection.origin.y)<=16 && absD(box->origin.x-selection.origin.x)>5;
+}
 
 // The toolbar scan never descends into a web area. Accept a single URL field
 // in a browser toolbar and a single, horizontal native tab group.
@@ -170,10 +179,22 @@ static int contentFocus(id app, BOOL *webDialog) {
     BOOL input = NO;
     for (int depth=0; depth<25 && node(f); depth++) {
         NSString *role = getAttr(f,@"AXRole");
+        // Some text editors expose a group, not a text field. Ask for role
+        // metadata and writability, never for the value of an editor.
+        if (depth==0 && (node(getAttr(f,@"AXEditableAncestor")) || flag(f,@"AXEditable"))) input=YES;
         if ([role isEqualToString:@"AXWebArea"]) return input ? 1 : 0;
         if (!role || [role isEqualToString:@"AXWindow"] || [role isEqualToString:@"AXToolbar"] ||
+            [role isEqualToString:@"AXMenu"] || [role isEqualToString:@"AXMenuItem"] ||
+            [role isEqualToString:@"AXPopover"] || [role isEqualToString:@"AXAlert"] ||
             [role isEqualToString:@"AXTabGroup"] || [role isEqualToString:@"AXSheet"]) return -1;
-        if ([getAttr(f,@"AXSubrole") isEqualToString:@"AXDialog"]) {
+        if (!input && [role isEqualToString:@"AXGroup"]) {
+            Boolean editable = 0;
+            if (AXUIElementIsAttributeSettable((__bridge AXUIElementRef)f,(__bridge CFStringRef)@"AXValue",&editable)==0 && editable) input=YES;
+        }
+        NSString *subrole = getAttr(f,@"AXSubrole");
+        if ([subrole isEqualToString:@"AXAlertDialog"] || [subrole isEqualToString:@"AXSystemDialog"] ||
+            [subrole isEqualToString:@"AXApplicationAlertDialog"]) return -1;
+        if ([subrole isEqualToString:@"AXDialog"]) {
             // Only a single group below the web area, never an app window or sheet.
             if (*webDialog || ![role isEqualToString:@"AXGroup"]) return -1;
             *webDialog = YES;
@@ -184,7 +205,8 @@ static int contentFocus(id app, BOOL *webDialog) {
     }
     return -1;
 }
-static Reading *inspect(pid_t process, BOOL verifying, PipScope scope, int *epoch, int version) {
+static Reading *inspect(pid_t process, BOOL verifying, PipScope scope, int *epoch, int version,
+                        int feeds, BOOL seekClose, BOOL hasVisits) {
     if (!enabled(scope) || !process || !AXIsProcessTrusted() || process != frontBrowser() ||
         __atomic_load_n(epoch,__ATOMIC_SEQ_CST) != version) return nil;
     id app = (__bridge_transfer id)AXUIElementCreateApplication(process);
@@ -213,6 +235,14 @@ static Reading *inspect(pid_t process, BOOL verifying, PipScope scope, int *epoc
         process != frontBrowser() || __atomic_load_n(epoch,__ATOMIC_SEQ_CST) != version) return nil;
     id value = getAttr(scan->field,@"AXValue");
     if (![value isKindOfClass:[NSString class]] || ![value length]) return nil;
+    int site = siteOf(value, webDialog && focus==0);
+    if (webDialog && site<0) return nil;
+    BOOL watched = site>=0 && (feeds & (1<<site));
+    if (!watched && !hasVisits && !verifying) {
+        Reading *idle = [Reading new];
+        idle->site = -1;
+        return idle;
+    }
     NSArray *tabs = getAttr(scan->strip,@"AXTabs");
     if (![tabs isKindOfClass:[NSArray class]] || !tabs.count || tabs.count > 250) return nil;
     id selected = nil;
@@ -245,12 +275,23 @@ static Reading *inspect(pid_t process, BOOL verifying, PipScope scope, int *epoc
     r->left = scan->windowBox.origin.x;
     r->count = tabs.count;
     r->webDialog = webDialog;
-    r->site = siteOf(value, webDialog);
-    if (webDialog && r->site<0) return nil;
+    r->site = watched ? site : -1;
     r->editing = focus>0;
     r->x = region.origin.x + region.size.width - 14;
     r->y = region.origin.y + 0.5*region.size.height;
-    if (r->site<0 || r->editing) return r;
+    if (process != frontBrowser() || __atomic_load_n(epoch,__ATOMIC_SEQ_CST)!=version) return nil;
+    if (!watched) {
+        if (!same(win,getAttr(app,@"AXFocusedWindow")) || flag(scan->field,@"AXFocused") ||
+            ![value isEqualToString:getAttr(scan->field,@"AXValue")]) return nil;
+        return r;
+    }
+    // A reminder should not scan for or retain an actionable close control.
+    if (!seekClose || r->editing || r->count<=1 || region.size.width<48) return r;
+    // A tab in its exit animation can still contribute to the count.
+    // Require a distinct, stable native peer before even looking for the button.
+    id peer = [tabs objectAtIndex:same([tabs firstObject],selected) ? 1 : 0];
+    if (!validPeer(peer,selected,region,&r->peerBox)) return r;
+    r->peer = peer;
     r->address = value;
     NSArray *items = children(selected);
     for (NSUInteger i=0; i<items.count; i++) {
@@ -267,7 +308,7 @@ static Reading *inspect(pid_t process, BOOL verifying, PipScope scope, int *epoc
         if (x<region.origin.x || x>region.origin.x+region.size.width || y<region.origin.y ||
             y>region.origin.y+region.size.height || x<r->left+78 || y>scan->windowBox.origin.y+66) continue;
         if (r->button) return nil;
-        if (region.size.width >= 48) r->button = item;
+        r->button = item;
         r->x = x;
         r->y = y;
     }
@@ -275,6 +316,12 @@ static Reading *inspect(pid_t process, BOOL verifying, PipScope scope, int *epoc
     if (verifying) {
         if (!same(win,getAttr(app,@"AXFocusedWindow")) || process != frontBrowser() ||
             __atomic_load_n(epoch,__ATOMIC_SEQ_CST) != version) return nil;
+        NSArray *endTabs = getAttr(scan->strip,@"AXTabs");
+        CGRect finalBox;
+        if (![endTabs isKindOfClass:[NSArray class]] || endTabs.count!=tabs.count ||
+            ![endTabs containsObject:peer] || ![endTabs containsObject:selected] ||
+            !validPeer(peer,selected,region,&finalBox) || !samePeerBox(r->peerBox,finalBox) ||
+            __atomic_load_n(epoch,__ATOMIC_SEQ_CST)!=version) return nil;
         id endValue = getAttr(scan->field,@"AXValue");
         BOOL currentDialog;
         if (contentFocus(app, &currentDialog)!=0 || currentDialog!=webDialog ||
@@ -289,7 +336,9 @@ static BOOL canPress(Reading *a, Reading *b) {
     return a && b && a->site>=0 && a->site==b->site && a->pid==b->pid && !a->editing && !b->editing &&
         a->webDialog==b->webDialog && a->count>1 && a->count==b->count &&
         [a->address isEqualToString:b->address] && same(a->win,b->win) &&
-        same(a->tab,b->tab) && same(a->button,b->button) && absD(a->x-b->x)<=2 && absD(a->y-b->y)<=2;
+        same(a->peer,b->peer) && samePeerBox(a->peerBox,b->peerBox) &&
+        same(a->tab,b->tab) && same(a->button,b->button) && absD(a->left-b->left)<=2 &&
+        absD(a->x-b->x)<=2 && absD(a->y-b->y)<=2;
 }
 
 @interface PipBird : NSView {
@@ -308,22 +357,69 @@ static BOOL canPress(Reading *a, Reading *b) {
 }
 @end
 
+// Keep timing separate from presentation and target verification. The same
+// selected tab keeps accruing time if its strip is recreated. An unstable
+// target gets a reminder, never an indefinitely postponed or speculative close.
+typedef struct {
+    double elapsed;
+    BOOL draft, attempted;
+} VisitState;
+typedef struct {
+    double last, wall, shown, anchorX, anchorY;
+    NSUInteger count;
+    int changes, left;
+    BOOL warn, restart, close, done;
+} TimerState;
+static void finishVisitCycle(VisitState *visit, BOOL attempted) {
+    visit->elapsed = 0;
+    visit->attempted |= attempted;
+}
+static void advanceTimer(TimerState *state, VisitState *visit, int limit, BOOL sameVisit,
+    BOOL buttonChanged, BOOL canClose, NSUInteger count, double x, double y, double t, double wall) {
+    double dt = t-state->last, wallStep = wall-state->wall;
+    BOOL continuous = sameVisit && dt>=0 && dt<=1.75 && wallStep>=-0.10 && wallStep<=1.75 && absD(wallStep-dt)<=0.75;
+    if (!continuous) dt = 0;
+    visit->elapsed = minD(limit,visit->elapsed+dt);
+    BOOL warn = visit->elapsed >= limit-8;
+    BOOL first = !continuous || !state->warn || !warn;
+    if (first) state->changes = 0;
+    BOOL eligible = canClose && !visit->draft && !visit->attempted && count>1;
+    BOOL moved = absD(x-state->anchorX)>2 || absD(y-state->anchorY)>2;
+    BOOL changed = !first && state->changes<2 && (eligible!=state->close ||
+        (eligible && (buttonChanged || count!=state->count || moved)));
+    if (changed) state->changes++;
+    state->restart = first || changed;
+    if (state->restart) {
+        state->shown = 0;
+        state->anchorX = x;
+        state->anchorY = y;
+    } else state->shown += dt;
+    state->last = t;
+    state->wall = wall;
+    state->count = count;
+    state->close = eligible && state->changes<2;
+    state->left = (int)maxD(1,__builtin_ceil(limit-visit->elapsed));
+    state->warn = warn;
+    state->done = visit->elapsed>=limit && state->shown>=4;
+}
+
 @interface Session : NSObject {
 @public
     id tab, win;
     pid_t pid;
     int site;
-    BOOL draft;
-    double elapsed, seen;
+    VisitState visit;
+    double seen;
 }
 @end
 @implementation Session @end
 @interface Request : NSObject {
 @public
-    int generation;
+    int generation, feeds;
+    BOOL seekClose, hasVisits;
     PipScope scope;
     pid_t pid;
-    double started;
+    double started, startedWall;
     Reading *read, *previous;
     BOOL clicked;
 }
@@ -358,26 +454,36 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     PipScope scope;
     BOOL showingPrivacy, started;
     NSPanel *overlay;
-    NSTimer *pollTimer, *frameTimer;
+    NSTimer *pollTimer, *frameTimer, *settleTimer;
+    Reading *pending;
     NSOperationQueue *inspectQueue;
     double pollPeriod;
     PipBird *bird;
     Session *current;
-    id lastButton;
+    id lastButton, lastPeer;
+    CGRect lastPeerBox;
     pid_t owner;
     int generation, mask, seconds;
-    BOOL monitoring, busy, closing, allowed, walking, returning, ready;
-    NSUInteger lastTabCount;
-    double lastWall, snoozed, last, shown, since, phase, rate, beginX, endX, baseY, retreat;
+    BOOL monitoring, busy, closing, walking, returning, ready;
+    TimerState timing;
+    NSString *lastTitle, *lastDetail;
+    double snoozed, since, phase, rate, beginX, endX, baseY, retreat;
 }
 @end
 
 @implementation PipApp
-- (void)status:(NSString *)text {
-    [note setTitle:text];
-    [[status button] setTitle:@"Pip"];
-    [[status button] setToolTip:text];
+- (void)badge:(NSString *)title detail:(NSString *)detail {
+    if (![title isEqualToString:lastTitle]) {
+        lastTitle = title;
+        [[status button] setTitle:title];
+    }
+    if (![detail isEqualToString:lastDetail]) {
+        lastDetail = detail;
+        [note setTitle:detail];
+        [[status button] setToolTip:detail];
+    }
 }
+- (void)status:(NSString *)text { [self badge:@"Pip" detail:text]; }
 - (void)menu {
     status = [[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength];
     NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Pip Desktop"];
@@ -539,7 +645,8 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
 // No periodic browser or animation work while settings are open. A snooze
 // gets a single wakeup; ordinary polling resumes only after it expires.
 - (void)schedule:(BOOL)activeFeed {
-    double delay = activeFeed ? 0.275 : 0.900;
+    BOOL early = current && seconds-current->visit.elapsed>15;
+    double delay = !activeFeed ? 0.900 : (early ? 0.500 : 0.275);
     BOOL single = snoozed > 0;
     if (monitoring && !single && pollTimer && pollPeriod == delay) return;
     [pollTimer invalidate];
@@ -552,18 +659,26 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
         selector:@selector(poll:) userInfo:nil repeats:!single];
 }
 - (void)clearWalk {
+    [settleTimer invalidate];
+    settleTimer = nil;
+    pending = nil;
     [frameTimer invalidate];
     frameTimer = nil;
     walking = NO;
     returning = NO;
-    shown = 0;
     owner = 0;
     if ([overlay isVisible]) [overlay orderOut:nil];
 }
 - (void)pause {
     current = nil;
-    lastButton = nil;
+    lastButton = lastPeer = nil;
     [self clearWalk];
+}
+- (void)restartTimers {
+    for (NSUInteger i=0; i<sessions.count; i++) {
+        Session *item = [sessions objectAtIndex:i];
+        item->visit.elapsed = 0;
+    }
 }
 - (void)open:(id)sender {
     __atomic_add_fetch(&generation,1,__ATOMIC_SEQ_CST);
@@ -616,7 +731,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     NSInteger index = [interval indexOfSelectedItem];
     if (index<0 || index>6 || !newMask) return;
     BOOL close = [mode selectedSegment]==1;
-    if (limits[index]!=seconds || mask!=newMask || close!=closing) [sessions removeAllObjects];
+    if (limits[index]!=seconds || mask!=newMask || close!=closing) [self restartTimers];
     mask = newMask;
     closing = close;
     seconds = limits[index];
@@ -637,7 +752,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
 - (void)snooze:(id)sender {
     if (!monitoring) return;
     __atomic_add_fetch(&generation,1,__ATOMIC_SEQ_CST);
-    [sessions removeAllObjects];
+    [self restartTimers];
     [self pause];
     snoozed = snoozed>now() ? 0 : now()+300;
     [self schedule:YES];
@@ -646,6 +761,9 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
 }
 - (void)quit:(id)sender {
     __atomic_add_fetch(&generation,1,__ATOMIC_SEQ_CST);
+    monitoring = NO;
+    [self schedule:NO];
+    [self pause];
     [[NSApplication sharedApplication] terminate:nil];
 }
 - (BOOL)windowShouldClose:(NSWindow*)sender { [self quit:nil]; return NO; }
@@ -673,9 +791,13 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
 // snooze or a changed tab invalidates an earlier attempt.
 - (void)measure:(Request*)q {
     @autoreleasepool {
-        q->read = inspect(q->pid, q->previous!=nil, q->scope, &generation, q->generation);
+        q->read = inspect(q->pid, q->previous!=nil, q->scope, &generation, q->generation,
+            q->feeds, q->seekClose, q->hasVisits);
+        double age = now()-q->started;
+        double wallAge = [NSDate timeIntervalSinceReferenceDate]-q->startedWall;
         if (q->previous && canPress(q->previous, q->read) && q->pid == frontBrowser() &&
-            now()-q->started<0.72 && __atomic_load_n(&generation,__ATOMIC_SEQ_CST)==q->generation) {
+            age>=0 && age<0.65 && wallAge>=0 && wallAge<0.65 && absD(age-wallAge)<0.25 &&
+            __atomic_load_n(&generation,__ATOMIC_SEQ_CST)==q->generation) {
             q->clicked = AXUIElementPerformAction((__bridge AXUIElementRef)q->read->button,
                 (__bridge CFStringRef)@"AXPress") == 0;
         }
@@ -686,8 +808,18 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     if (!monitoring || !enabled(scope)) return;
     Request *q = [Request new];
     q->scope = scope;
+    q->feeds = mask;
+    q->hasVisits = sessions.count>0;
+    q->seekClose = previous!=nil && closing;
+    // No native action is needed until a visit approaches the warning.
+    for (NSUInteger i=0; closing && !q->seekClose && i<sessions.count; i++) {
+        Session *item = [sessions objectAtIndex:i];
+        if ((mask & (1<<item->site)) && !item->visit.draft && !item->visit.attempted &&
+            seconds-item->visit.elapsed<=11) q->seekClose=YES;
+    }
     q->pid = pid;
     q->started = now();
+    q->startedWall = [NSDate timeIntervalSinceReferenceDate];
     q->generation = __atomic_load_n(&generation,__ATOMIC_SEQ_CST);
     q->previous = previous;
     busy = YES;
@@ -703,7 +835,7 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
         [pauseItem setTitle:@"Snooze 5 minutes"];
         [self schedule:YES];
     }
-    if (busy || returning) return;
+    if (busy || returning || settleTimer) return;
     pid_t front = frontBrowser();
     if (!front || !AXIsProcessTrusted()) {
         [self pause];
@@ -719,9 +851,25 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
     returning = [overlay isVisible];
     if (!returning) [self clearWalk];
     walking = NO;
-    shown = 0;
     current = nil;
-    lastButton = nil;
+    lastButton = lastPeer = nil;
+}
+- (void)confirmClose:(NSTimer*)sender {
+    if (sender!=settleTimer) return;
+    Reading *target = pending;
+    settleTimer = nil;
+    pending = nil;
+    double age = now()-timing.last;
+    double wallAge = [NSDate timeIntervalSinceReferenceDate]-timing.wall;
+    if (!monitoring || !closing || !enabled(scope) || !current || !target || !walking ||
+        ![overlay isVisible] || frontBrowser()!=owner || age<0 || age>=0.7 || wallAge<0 ||
+        wallAge>=0.7 || absD(age-wallAge)>=0.25) {
+        [self pause];
+        [self status:@"Paused: waiting for a visible warning"];
+        return;
+    }
+    finishVisitCycle(&current->visit,YES);
+    [self sample:owner verify:target];
 }
 - (void)result:(Request*)q {
     busy = NO;
@@ -750,9 +898,11 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
         Session *item = [sessions objectAtIndex:i];
         if (item->pid==r->pid && same(item->win,r->win) && same(item->tab,r->tab)) { session=item; break; }
     }
-    if (session && (session->site!=r->site || t-session->seen>3600)) {
+    if (session && session->site!=r->site) {
         [sessions removeObject:session];
         session = nil;
+    } else if (session && t-session->seen>3600) {
+        session->visit.elapsed = 0;
     }
     if (r->site < 0 || !(mask & (1<<r->site))) {
         [self pause];
@@ -766,91 +916,119 @@ static NSMenuItem *addItem(NSMenu *menu, NSString *title, id obj, SEL sel, NSStr
         session->win = r->win;
         session->tab = r->tab;
         session->site = r->site;
-        if (sessions.count>=128) [sessions removeObjectAtIndex:0];
+        if (sessions.count>=128) {
+            Session *oldest = nil;
+            for (NSUInteger i=0;i<sessions.count;i++) {
+                Session *item = [sessions objectAtIndex:i];
+                BOOL guarded = item->visit.draft || item->visit.attempted;
+                BOOL oldGuard = oldest && (oldest->visit.draft || oldest->visit.attempted);
+                if (!oldest || (!guarded && oldGuard) || (guarded==oldGuard && item->seen<oldest->seen)) oldest=item;
+            }
+            [sessions removeObject:oldest];
+        }
         [sessions addObject:session];
     }
     session->seen=t;
     if (r->editing) {
-        session->draft=YES;
+        session->visit.draft=YES;
         [self pause];
         [self schedule:NO];
         [self status:@"Editing: paused"];
         return;
     }
-    [self schedule:YES];
-    BOOL mayClose = closing && r->button && r->count>1 && !session->draft;
-    double wall = [NSDate timeIntervalSinceReferenceDate];
-    double delta=t-last, wallStep=wall-lastWall;
-    BOOL interrupted = delta<0 || delta>1.75 || wallStep < -0.10 || wallStep>1.75 || absD(wallStep-delta)>0.75;
-    if (current!=session || interrupted || r->count!=lastTabCount || allowed!=mayClose ||
-        ((lastButton || r->button) && !same(lastButton,r->button))) {
-        delta=0;
-        [self clearWalk];
-    }
+    BOOL buttonChanged = ((lastButton || r->button) && !same(lastButton,r->button)) ||
+        ((lastPeer || r->peer) && (!same(lastPeer,r->peer) || !samePeerBox(lastPeerBox,r->peerBox)));
+    advanceTimer(&timing,&session->visit,seconds,current==session,buttonChanged,
+        closing && r->button,r->count,r->x,r->y,t,[NSDate timeIntervalSinceReferenceDate]);
     current = session;
     lastButton = r->button;
-    allowed = mayClose;
-    last = t;
-    lastWall = wall;
-    lastTabCount = r->count;
-    session->elapsed=minD(seconds,session->elapsed+delta);
-    int left = (int)maxD(1, __builtin_ceil(seconds-session->elapsed));
-    NSString *info = [NSString stringWithFormat:@"Pip  %ds",left];
-    [[status button] setTitle:info];
-    [[status button] setToolTip:mayClose ? @"Close tab" : @"Nudge only"];
-    [note setTitle:mayClose ? @"Close tab" : @"Nudge only"];
-    if (session->elapsed < seconds-8) { [self clearWalk]; return; }
+    lastPeer = r->peer;
+    lastPeerBox = r->peerBox;
+    [self schedule:YES];
+    BOOL mayClose = timing.close;
+    int left = timing.left;
+    NSString *detail = mayClose ? @"Close tab" : !closing ? @"Nudge only" :
+        session->visit.draft ? @"Nudge: draft protected" : session->visit.attempted ? @"Nudge: no retry" :
+        timing.changes>=2 ? @"Nudge: tab bar changed" : r->count==1 ? @"Nudge: last tab" :
+        !timing.warn ? @"Close if safe" : @"Nudge: no safe button";
+    [self badge:[NSString stringWithFormat:@"Pip  %ds",left] detail:detail];
+    if (timing.restart) [self clearWalk];
+    if (!timing.warn) return;
+    // Translate the accessibility coordinate to AppKit. Stay within the
+    // display holding the tab, even if the window straddles two displays.
+    NSArray *screens = [NSScreen screens];
+    NSScreen *primary = [screens firstObject];
+    if (!primary) { [self pause]; return; }
+    double y = primary.frame.origin.y+primary.frame.size.height-r->y;
+    BOOL fits = NO;
+    for (NSUInteger i=0;i<screens.count;i++) {
+        NSScreen *screen = [screens objectAtIndex:i];
+        NSRect area = screen.visibleFrame;
+        if (r->x >= area.origin.x+65 && r->x+2 <= area.origin.x+area.size.width &&
+            y >= area.origin.y+11 && y+11 <= area.origin.y+area.size.height) {
+            beginX = maxD(r->left+1,area.origin.x);
+            fits = YES;
+            break;
+        }
+    }
+    if (!fits) {
+        [self pause];
+        [self schedule:NO];
+        [self status:@"Paused: move the tab fully on screen"];
+        return;
+    }
     if (!walking) {
         since = t;
-        shown = 0;
         if (!frameTimer) {
             frameTimer = [NSTimer scheduledTimerWithTimeInterval:0.03 target:self
                 selector:@selector(draw:) userInfo:nil repeats:YES];
         }
         [overlay setAlphaValue:0];
-    } else shown += delta;
+    }
     walking = YES;
     owner = q->pid;
-    phase = minD(1,(shown+0.02)/maxD(3.50,seconds-session->elapsed+shown-0.50));
+    phase = minD(1,(timing.shown+0.02)/maxD(3.50,seconds-session->visit.elapsed+timing.shown-0.50));
     rate = maxD(0,1-phase)/maxD(0.4,left-0.5);
-    NSScreen *primary = [[NSScreen screens] firstObject];
-    if (!primary) { [self pause]; return; }
-    beginX = r->left+1;
-    endX = maxD(beginX,r->x - 22 - 44*0.963 - (mayClose?0:11));
-    baseY = primary.frame.origin.y+primary.frame.size.height-r->y-44*0.465;
+    endX = maxD(beginX,r->x-22-44*0.963-(mayClose?0:11));
+    baseY = y-44*0.465;
     [digit setHidden:NO];
     [digit setBackgroundColor:mayClose ? [NSColor colorWithCalibratedRed:.76 green:.24 blue:.15 alpha:1] :
         [NSColor colorWithCalibratedRed:.04 green:.47 blue:.37 alpha:1]];
     [digit setStringValue:mayClose ? [NSString stringWithFormat:@"%d",left] : @"✓"];
     if (![overlay isVisible]) [overlay orderFrontRegardless];
     [self draw:nil];
-    if (session->elapsed < seconds || shown < 4) return;
+    if (!walking || !timing.done) return;
     if (mayClose && (![overlay isVisible] || t-since<3.8 || frontBrowser()!=owner)) {
         [self pause];
         [self status:@"Paused: waiting for a visible warning"];
         return;
     }
-    [sessions removeObject:session];
     if (mayClose) {
-        [self sample:owner verify:r];
+        // Give disappearing sibling tabs time to leave the accessibility tree.
+        // Pause, snooze, lost focus and shutdown all revoke the pending check.
+        pending = r;
+        settleTimer = [NSTimer scheduledTimerWithTimeInterval:0.4 target:self
+            selector:@selector(confirmClose:) userInfo:nil repeats:NO];
         return;
     }
+    finishVisitCycle(&session->visit,NO);
+    if (!session->visit.draft && !session->visit.attempted) [sessions removeObject:session];
     [self status:@"Take a break"];
     [self turnBack];
 }
 - (void)draw:(NSTimer*)timer {
     if (!walking && !returning) return;
     double t=now();
-    if (owner!=frontBrowser() || (returning ? t-retreat>1.65 : t-last>1.18)) {
+    if (owner!=frontBrowser() || (returning ? t-retreat>1.65 : t-timing.last>1.18)) {
         __atomic_add_fetch(&generation,1,__ATOMIC_SEQ_CST);
         [self pause];
         return;
     }
-    double f = returning ? 1-maxD(0,t-retreat-.12)/1.55 : minD(1,phase + minD(.26,t-last)*rate);
+    double f = returning ? 1-maxD(0,t-retreat-.12)/1.55 : minD(1,phase + minD(.26,t-timing.last)*rate);
     [overlay setFrameOrigin:NSMakePoint(beginX+(endX-beginX)*f,baseY)];
     [overlay setAlphaValue:minD(1, maxD(0,returning ? f*5 : (t-since)*7))];
     bird->frameIndex = (int)((t-since)*12)%8;
-    if (!returning && f>.945) bird->frameIndex = !allowed ? 9 : (f>=1 ? 11 : 10);
+    if (!returning && f>.945) bird->frameIndex = !timing.close ? 9 : (f>=1 ? 11 : 10);
     bird->away = returning;
     [bird setNeedsDisplay:YES];
 }

@@ -11,9 +11,9 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Pip Desktop")]
 [assembly: AssemblyProduct("Pip Desktop")]
-[assembly: AssemblyVersion("0.4.3.0")]
-[assembly: AssemblyFileVersion("0.4.3.0")]
-[assembly: AssemblyInformationalVersion("0.4.3-dev")]
+[assembly: AssemblyVersion("0.4.4.0")]
+[assembly: AssemblyFileVersion("0.4.4.0")]
+[assembly: AssemblyInformationalVersion("0.4.4-dev")]
 
 namespace PipDesktop {
     internal sealed class App {
@@ -57,7 +57,7 @@ namespace PipDesktop {
                 if (!running) return;
                 ++epoch;
                 sleepUntil = sleepUntil > Now() ? 0 : Now() + 300;
-                clocks.Clear();
+                clocks.RestartTimers();
                 walker.Stop();
                 Schedule(true);
                 Label(sleepUntil > Now() ? "Snoozed for 5 minutes" : "Watching selected feeds");
@@ -92,7 +92,7 @@ namespace PipDesktop {
             panel.Apply = delegate(Settings value) {
                 if (quitting || panel.InPrivacy || !settings.Allowed || value.Scope != settings.Scope || value.Feeds == 0) return;
                 ++epoch;
-                if (!settings.Matches(value)) clocks.Clear();
+                if (!settings.Matches(value)) clocks.RestartTimers();
                 settings = value;
                 bool saved = settings.Save();
                 sleepUntil = 0;
@@ -113,8 +113,8 @@ namespace PipDesktop {
             app.Exit += delegate { tray.Visible = false; tray.Dispose(); };
             Label(settings.Allowed ? "Ready" : "Address checks off");
         }
-        void Schedule(bool activeFeed) {
-            int ms = Sampling.DelayMs(running && !quitting, activeFeed, sleepUntil - Now());
+        void Schedule(bool activeFeed, int secondsLeft = 0) {
+            int ms = Sampling.DelayMs(running && !quitting, activeFeed, sleepUntil - Now(), secondsLeft);
             if (ms == 0) {
                 pulse.Stop();
                 return;
@@ -163,12 +163,16 @@ namespace PipDesktop {
                 return;
             }
             bool activeFeed = false;
+            int secondsLeft = 0;
             int version = epoch;
             checking = true;
             try {
                 double before = Now();
                 var scope = settings.Scope;
-                var tab = await Task.Run(() => Browser.Read(false, scope, () => epoch == version));
+                int feeds = settings.Feeds;
+                bool seekClose = clocks.NeedsButton(settings), hasVisits = clocks.HasVisits;
+                var tab = await Task.Run(() => Browser.Read(false, scope, () => epoch == version,
+                    feeds, seekClose, hasVisits));
                 if (epoch != version || !running) return;
                 if (tab != null && tab.PrivacyBlocked) {
                     Suspend("Window skipped · see Privacy");
@@ -179,7 +183,7 @@ namespace PipDesktop {
                     return;
                 }
                 if (!settings.Enabled(tab.Site)) {
-                    clocks.Complete(tab.Key);
+                    clocks.Leave(tab.Key);
                     if (!walker.ComingBack) walker.Stop();
                     Label("Watching selected feeds");
                     return;
@@ -191,29 +195,40 @@ namespace PipDesktop {
                 }
                 activeFeed = true;
                 var step = clocks.Tick(tab.Key, tab.Site, tab.Button, tab.Usable, settings,
-                    Now(), DateTime.UtcNow.Ticks / (double)TimeSpan.TicksPerSecond, tab.Count);
+                    Now(), DateTime.UtcNow.Ticks / (double)TimeSpan.TicksPerSecond, tab.Count, tab.X, tab.Y, tab.Scale, tab.Peer);
                 if (step == null) { Suspend("Waiting for a stable tab"); return; }
-                Label(Settings.Sites[tab.Site] + " · " + step.Seconds + "s · " + (step.Close ? "Close" : "Nudge"));
+                secondsLeft = step.Seconds;
+                Label(Settings.Sites[tab.Site] + " · " + step.Seconds + "s · " + step.Detail);
                 if (!step.Walk) {
                     if (!walker.ComingBack) walker.Stop();
                     return;
                 }
-                walker.Update(tab, step);
-                if (epoch != version || !step.Done) return;
-                if (step.Close && !walker.VisibleForClose()) {
-                    Suspend("Paused · waiting for a visible warning");
+                if (!walker.Update(tab, step)) {
+                    if (epoch == version) {
+                        activeFeed = false;
+                        Suspend("Paused · move the tab fully on screen");
+                    }
                     return;
                 }
+                if (epoch != version || !step.Done) return;
                 bool pressed = false;
                 if (step.Close) {
-                    double end = Now();
+                    // A tab that has just closed can still be counted by the
+                    // browser during its exit animation. Keep the warning visible
+                    // and cancellable, then re-read the selected tab and a peer.
+                    double start = Now();
+                    DateTime wall = DateTime.UtcNow;
+                    await Task.Delay(Sampling.SettleMs);
+                    if (epoch != version || !running) return;
+                    if (!walker.VisibleForClose() || !Sampling.OnTime(Now()-start,(DateTime.UtcNow-wall).TotalSeconds,0.70)) {
+                        Suspend("Paused · waiting for a visible warning");
+                        return;
+                    }
+                    clocks.FinishCycle(tab.Key,true);
                     pressed = await Task.Run(() => Browser.PressIfSame(tab, scope,
-                        () => epoch == version && Now() - end < 0.7));
-                }
-                // Consume the attempt even on ambiguous native feedback. Never
-                // issue a second action or reset a different tab's countdown.
+                        () => epoch == version && Sampling.OnTime(Now()-start,(DateTime.UtcNow-wall).TotalSeconds,1.10)));
+                } else clocks.FinishCycle(tab.Key,false);
                 if (epoch != version) return;
-                clocks.Complete(tab.Key);
                 walker.Return();
                 Label(pressed ? "Back to it" : (step.Close ? "Close skipped · tab not verified" : "Take a break"));
             } catch (Exception) {
@@ -221,7 +236,7 @@ namespace PipDesktop {
             } finally {
                 checking = false;
                 // A late response must not wake a paused or snoozed session.
-                if (version == epoch) Schedule(activeFeed);
+                if (version == epoch) Schedule(activeFeed, secondsLeft);
             }
         }
         [STAThread]
