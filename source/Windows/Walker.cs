@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Pip Desktop contributors
+// SPDX-License-Identifier: GPL-3.0-only
+// This program comes without warranty. See LICENSE for the full terms.
+
 using System;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -25,6 +29,7 @@ namespace PipDesktop {
         IntPtr h, owner;
         double x, y, first, goal, size, last, phase, speed, shownAt, backAt;
         bool closing, returning;
+        internal event Action Interrupted;
         internal Walker(Func<double> seconds) {
             now = seconds;
             var canvas = new Canvas { Width=66, Height=42, Background=Brushes.Transparent };
@@ -47,10 +52,20 @@ namespace PipDesktop {
                 h = new WindowInteropHelper(window).Handle;
                 SetStyle(h, -20, GetStyle(h,-20) | 0x20 | 0x80 | 0x08000000);
             };
-            frames.Interval = TimeSpan.FromMilliseconds(25);
+            frames.Interval = TimeSpan.FromMilliseconds(33);
             frames.Tick += delegate { Draw(); };
         }
-        internal void Update(Snapshot tab, Indication step) {
+        // IsWindowVisible is also true for a window outside the desktop. Keep
+        // the walk on the target monitor and require its countdown band to fit.
+        internal static bool FitsWarning(Snapshot tab, int left, int top, int right, int bottom) {
+            double s = tab.Scale;
+            return s >= 1 && s <= 10 && tab.X >= left + 2*s && tab.X + 65*s <= right &&
+                tab.Y >= top + 11*s && tab.Y + 11*s <= bottom && Math.Min(tab.Right,right) >= left + 90*s;
+        }
+        internal bool Update(Snapshot tab, Indication step) {
+            var point = new System.Drawing.Point((int)Math.Round(tab.X),(int)Math.Round(tab.Y));
+            var area = System.Windows.Forms.Screen.FromPoint(point).WorkingArea;
+            if (!FitsWarning(tab,area.Left,area.Top,area.Right,area.Bottom)) return false;
             double t = now();
             if (owner != tab.Window || !window.IsVisible || returning || step.Fraction < phase - 0.08) {
                 shownAt = t;
@@ -62,15 +77,16 @@ namespace PipDesktop {
             size = tab.Scale;
             closing = step.Close;
             y = tab.Y - 42 * size * 0.535;
-            first = tab.Right - 90 * size;
+            first = Math.Min(tab.Right,area.Right) - 90 * size;
             goal = Math.Min(first, tab.X - 42 * size * 0.037 + (closing ? 0 : 11 * size));
             digit.Text = step.Close ? step.Seconds.ToString() : "\u2713";
             pill.Background = step.Close ? coral : green;
             pill.Visibility = Visibility.Visible;
             returning = false;
             if (!window.IsVisible) { window.Opacity=0; window.Show(); }
-            Draw();
             frames.Start();
+            Draw();
+            return window.IsVisible;
         }
         internal bool VisibleForClose() {
             return h != IntPtr.Zero && !returning && closing && window.IsVisible && window.Opacity > 0.95 &&
@@ -89,10 +105,15 @@ namespace PipDesktop {
             returning = false;
             owner = IntPtr.Zero;
         }
+        void LostWalk() {
+            bool notify = !returning && owner != IntPtr.Zero;
+            Stop();
+            if (notify && Interrupted != null) Interrupted();
+        }
         void Draw() {
             double t = now();
             if (!Browser.Active(owner) || (!returning && t - last > 1.15) || (returning && t - backAt > 1.65)) {
-                Stop();
+                LostWalk();
                 return;
             }
             double f = returning ? 1 - Math.Max(0,t-backAt-0.12)/1.55 : Math.Min(1,phase + Math.Min(0.24,t-last)*speed);
@@ -103,7 +124,7 @@ namespace PipDesktop {
             bird.RenderTransform = returning ? Transform.Identity : (Transform)face;
             bird.Source = Art.Frames[frame];
             if (!SetWindowPos(h, IntPtr.Zero, (int)Math.Round(x), (int)Math.Round(y),
-                (int)Math.Round(66*size), (int)Math.Round(42*size), 0x0004 | 0x0010 | 0x0200)) Stop();
+                (int)Math.Round(66*size), (int)Math.Round(42*size), 0x0004 | 0x0010 | 0x0200)) LostWalk();
         }
     }
 }

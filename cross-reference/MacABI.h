@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Pip Desktop contributors
+// SPDX-License-Identifier: GPL-3.0-only
+// This program comes without warranty. See LICENSE for the full terms.
+
 // Local cross-build declarations for public macOS 11+ framework APIs.
 // Native Xcode builds use the system headers instead of these declarations.
 typedef long NSInteger;
@@ -52,6 +56,7 @@ __attribute__((objc_root_class))
 - (void)performSelectorOnMainThread:(SEL)s withObject:(id)o waitUntilDone:(BOOL)b;
 @end
 @interface NSString : NSObject
++ (instancetype)stringWithUTF8String:(const char*)text;
 + (instancetype)stringWithFormat:(NSString*)format, ...;
 + (instancetype)stringWithContentsOfFile:(NSString*)p encoding:(NSUInteger)e error:(id*)error;
 - (NSUInteger)length;
@@ -59,6 +64,8 @@ __attribute__((objc_root_class))
 - (BOOL)isEqualToString:(NSString*)s;
 - (BOOL)hasPrefix:(NSString*)s;
 - (BOOL)containsString:(NSString*)s;
+- (NSString*)lowercaseString;
+- (NSString*)substringToIndex:(NSUInteger)n;
 - (BOOL)canBeConvertedToEncoding:(NSUInteger)e;
 - (NSArray*)componentsSeparatedByString:(NSString*)string;
 @end
@@ -84,11 +91,15 @@ __attribute__((objc_root_class))
 @end
 @interface NSBundle : NSObject
 + (instancetype)mainBundle;
+- (id)objectForInfoDictionaryKey:(NSString*)key;
 - (NSString*)pathForResource:(NSString*)file ofType:(NSString*)ext;
 @end
 @interface NSRegularExpression : NSObject
 + (instancetype)regularExpressionWithPattern:(NSString*)pattern options:(NSUInteger)opts error:(id*)error;
 - (NSUInteger)numberOfMatchesInString:(NSString*)s options:(NSUInteger)o range:(NSRange)r;
+@end
+@interface NSDate : NSObject
++ (double)timeIntervalSinceReferenceDate;
 @end
 @interface NSProcessInfo : NSObject
 + (instancetype)processInfo;
@@ -96,6 +107,8 @@ __attribute__((objc_root_class))
 @end
 @interface NSUserDefaults : NSObject
 + (instancetype)standardUserDefaults;
+- (id)objectForKey:(NSString*)s;
+- (void)setObject:(id)obj forKey:(NSString*)s;
 - (NSInteger)integerForKey:(NSString*)s;
 - (BOOL)boolForKey:(NSString*)s;
 - (void)setInteger:(NSInteger)n forKey:(NSString*)key;
@@ -181,6 +194,24 @@ __attribute__((objc_root_class))
 - (void)setSelectedSegment:(NSInteger)n;
 - (NSInteger)selectedSegment;
 @end
+@interface NSAlert : NSObject
+- (void)setMessageText:(NSString*)s;
+- (void)setInformativeText:(NSString*)s;
+- (void)setAccessoryView:(NSView*)v;
+- (NSButton*)addButtonWithTitle:(NSString*)s;
+- (NSInteger)runModal;
+@end
+@interface NSScrollView : NSView
+- (void)setHasVerticalScroller:(BOOL)b;
+- (void)setDocumentView:(NSView*)v;
+@end
+@interface NSTextView : NSView
+- (void)setEditable:(BOOL)b;
+- (void)setSelectable:(BOOL)b;
+- (void)setVerticallyResizable:(BOOL)b;
+- (void)setHorizontallyResizable:(BOOL)b;
+- (void)setString:(NSString*)text;
+@end
 @interface NSImage : NSObject
 - (instancetype)initWithContentsOfFile:(NSString*)name;
 - (NSSize)size;
@@ -193,6 +224,7 @@ __attribute__((objc_root_class))
 @interface NSScreen : NSObject
 + (NSArray*)screens;
 - (NSRect)frame;
+- (NSRect)visibleFrame;
 @end
 @interface NSWindow : NSObject
 - (instancetype)initWithContentRect:(NSRect)rect styleMask:(NSUInteger)m backing:(NSUInteger)b defer:(BOOL)defer;
@@ -257,4 +289,5 @@ extern CFTypeID AXValueGetTypeID(void);
 extern Boolean AXValueGetValue(AXValueRef v, int type, void* result);
 extern int AXUIElementSetMessagingTimeout(AXUIElementRef el, float t);
 extern int AXUIElementCopyAttributeValue(AXUIElementRef el, CFStringRef key, CFTypeRef* result);
+extern int AXUIElementIsAttributeSettable(AXUIElementRef el, CFStringRef key, Boolean* yes);
 extern int AXUIElementPerformAction(AXUIElementRef el, CFStringRef action);

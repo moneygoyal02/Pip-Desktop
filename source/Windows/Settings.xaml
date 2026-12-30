@@ -1,6 +1,7 @@
+<!-- Copyright (C) 2026 Pip Desktop contributors. SPDX-License-Identifier: GPL-3.0-only -->
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Pip · Desktop" Width="412" Height="663" Background="#FFFCF4"
+    Title="Pip · Desktop" Width="412" Height="625" Background="#FFFCF4"
     WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize" FontFamily="Segoe UI"
     Foreground="#123B39" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
     <Window.Resources>
@@ -74,47 +75,81 @@
             </Setter>
         </Style>
     </Window.Resources>
-    <ScrollViewer Background="#FFFCF4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <ScrollViewer Name="Scroll" Background="#FFFCF4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
         <StackPanel Margin="21,13,21,15" x:Name="Panel">
             <Grid Height="56">
                 <Image x:Name="Bird" Height="54" Width="54" HorizontalAlignment="Left"/>
                 <TextBlock Text="Pip" FontWeight="Black" FontSize="34" VerticalAlignment="Center" Margin="61,0,0,5"/>
-                <Border Background="#DDF4E2" CornerRadius="20" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="12,6">
-                    <TextBlock x:Name="State" Text="Desktop  ·  Ready" FontWeight="SemiBold" FontSize="12" Foreground="#0F725B"/>
+                <Border Background="#DDF4E2" CornerRadius="20" HorizontalAlignment="Left" Margin="128,0,0,0" VerticalAlignment="Center" Padding="12,5">
+                    <TextBlock x:Name="State" FontWeight="SemiBold" FontSize="12" Foreground="#0F725B"/>
                 </Border>
+                <Button Name="PrivacyLink" Style="{StaticResource Action}" Background="#E8EDE2" Foreground="#123B39"
+                        Content="Privacy" Width="84" Height="34" HorizontalAlignment="Right"/>
             </Grid>
-            <Border Margin="0,10,0,15" Background="#123B39" CornerRadius="20" Padding="15,13,15,13">
-                <StackPanel>
-                    <Grid Height="34">
-                        <TextBlock Text="Time on feed" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
-                        <ComboBox Name="Limit" Width="138" HorizontalAlignment="Right" VerticalContentAlignment="Center" FontSize="14" Padding="10,5"/>
-                    </Grid>
-                    <Border Margin="0,10,0,8" Background="#092F2D" CornerRadius="13" Padding="4">
-                        <UniformGrid Columns="2" Height="34">
-                            <RadioButton Style="{StaticResource Mode}" Name="Nudge" GroupName="Mode" Content="Nudge only" IsChecked="True"/>
-                            <RadioButton Style="{StaticResource Mode}" Name="CloseTab" GroupName="Mode" Content="Close tab"/>
-                        </UniformGrid>
-                    </Border>
-                    <TextBlock x:Name="ModeText" Foreground="#E1F2EB" TextAlignment="Center" FontSize="12" TextWrapping="Wrap"/>
+            <StackPanel Name="TimerPage" Visibility="Collapsed">
+                <Border Margin="0,10,0,15" Background="#123B39" CornerRadius="20" Padding="15,13,15,13">
+                    <StackPanel>
+                        <Grid Height="34">
+                            <TextBlock Text="Time on feed" FontWeight="SemiBold" Foreground="White" VerticalAlignment="Center"/>
+                            <ComboBox Name="Limit" Width="138" HorizontalAlignment="Right" VerticalContentAlignment="Center" FontSize="14" Padding="10,5"/>
+                        </Grid>
+                        <Border Margin="0,10,0,8" Background="#092F2D" CornerRadius="13" Padding="4">
+                            <UniformGrid Columns="2" Height="34">
+                                <RadioButton Style="{StaticResource Mode}" Name="Nudge" GroupName="Mode" Content="Nudge only" IsChecked="True"/>
+                                <RadioButton Style="{StaticResource Mode}" Name="CloseTab" GroupName="Mode" Content="Close tab"/>
+                            </UniformGrid>
+                        </Border>
+                        <TextBlock x:Name="ModeText" Foreground="#E1F2EB" TextAlignment="Center" FontSize="12" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <Grid Margin="3,0,3,4">
+                    <TextBlock Text="Watch these feeds" FontWeight="Bold" FontSize="16"/>
+                    <TextBlock x:Name="Total" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#3A645C" FontSize="12"/>
+                </Grid>
+                <StackPanel Name="Switches"/>
+                <Border BorderBrush="#D6E5D9" BorderThickness="0,1,0,0" Margin="0,8,0,10" Padding="1,7,1,0">
+                    <TextBlock Name="Info" FontSize="12" Foreground="#355B53" TextWrapping="Wrap" LineHeight="17"/>
+                </Border>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="98"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                    <Button Name="Quit" Style="{StaticResource Action}" Background="#E8EDE2" Foreground="#123B39" Content="Quit" Margin="0,0,9,0"/>
+                    <Button Name="Start" Style="{StaticResource Action}" Grid.Column="1" Content="Start Pip"/>
+                </Grid>
+                <TextBlock Margin="1,8,0,0" Text="Use the tray icon to pause, snooze or change settings." TextAlignment="Center" FontSize="12" Foreground="#45645C"/>
+            </StackPanel>
+            <StackPanel Name="PrivacyPage" Visibility="Collapsed" Margin="0,13,0,0">
+                <TextBlock Name="PrivacyTitle" FontWeight="Bold" FontSize="23" TextWrapping="Wrap"/>
+                <TextBlock Margin="0,8,0,15" TextWrapping="Wrap" LineHeight="21"
+                    Text="While the timer runs, Pip checks the active tab’s address in Brave and Chrome, even on other sites, to spot the feeds you chose."/>
+                <Border Background="#123B39" CornerRadius="18" Padding="17,14,17,17">
+                    <StackPanel>
+                        <TextBlock Text="Only on this device" Foreground="#D6F088" FontWeight="Bold" FontSize="16"/>
+                        <TextBlock Margin="0,5,0,0" Foreground="#F5FBF6" TextWrapping="Wrap" LineHeight="20"
+                            Text="Pip doesn’t save or send addresses, read posts or take screenshots. It remembers your settings, not your browsing history."/>
+                    </StackPanel>
+                </Border>
+                <StackPanel Name="Intro" Margin="1,16,0,0">
+                    <TextBlock Text="Regular windows by default" FontSize="16" FontWeight="Bold"/>
+                    <TextBlock Margin="0,5,0,0" TextWrapping="Wrap" LineHeight="20"
+                        Text="Pip skips windows it can’t identify. Private window detection isn’t perfect. Pause Pip for sensitive browsing."/>
+                    <TextBlock Margin="0,14,0,0" TextWrapping="Wrap" Foreground="#355B53" FontSize="13" LineHeight="19"
+                        Text="You can change your choice or turn checks off in Privacy. Allowing checks won’t start the timer."/>
                 </StackPanel>
-            </Border>
-            <Grid Margin="3,0,3,4">
-                <TextBlock Text="Watch these feeds" FontWeight="Bold" FontSize="16"/>
-                <TextBlock x:Name="Total" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#3A645C" FontSize="12"/>
-            </Grid>
-            <StackPanel Name="Switches"/>
-            <Border BorderBrush="#D6E5D9" BorderThickness="0,1,0,0" Margin="0,9,0,12" Padding="2,10,2,0">
-                <StackPanel>
-                    <TextBlock Text="Brave and Chrome  ·  No extension needed" FontWeight="SemiBold" FontSize="13"/>
-                    <TextBlock Name="Info" FontSize="12" Foreground="#45645C" TextWrapping="Wrap" LineHeight="17" Margin="0,3,0,0"/>
+                <StackPanel Name="Options" Margin="0,11,0,0">
+                    <CheckBox Style="{StaticResource Toggle}" Name="IncludePrivate" FontWeight="SemiBold"
+                        Content="Include private and unknown windows"/>
+                    <TextBlock Margin="2,0,0,0" TextWrapping="Wrap" LineHeight="20" FontSize="13"
+                        Text="With this off, Pip skips windows it can’t identify as regular. Detection isn’t perfect. Turn it on to include private and Incognito windows, too."/>
+                    <TextBlock Margin="2,10,0,0" TextWrapping="Wrap" Foreground="#355B53" FontSize="13" LineHeight="19"
+                        Text="Changing access clears the countdown and returns Pip to Nudge only. Start or resume when ready."/>
                 </StackPanel>
-            </Border>
-            <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="98"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Button Name="Quit" Style="{StaticResource Action}" Background="#E8EDE2" Foreground="#123B39" Content="Quit" Margin="0,0,9,0"/>
-                <Button Name="Start" Style="{StaticResource Action}" Grid.Column="1" IsDefault="True" Content="Start Pip"/>
-            </Grid>
-            <TextBlock Margin="1,9,0,0" Text="Use the tray icon to snooze, pause or change settings." TextAlignment="Center" FontSize="12" Foreground="#45645C"/>
+                <TextBlock Name="SaveError" Margin="1,10,0,0" FontWeight="SemiBold" Foreground="#A43825" FontSize="13"
+                    TextWrapping="Wrap" Visibility="Collapsed" Text="Couldn’t save. Checks are off for now. Retry to replace your previous choice on disk."/>
+                <UniformGrid Columns="2" Margin="0,20,0,0">
+                    <Button Name="Decline" Style="{StaticResource Action}" Background="#E8EDE2" Foreground="#123B39" Margin="0,0,5,0"/>
+                    <Button Name="Accept" Style="{StaticResource Action}" Margin="5,0,0,0"/>
+                </UniformGrid>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </Window>
