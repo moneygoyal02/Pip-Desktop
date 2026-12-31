@@ -22,4 +22,16 @@ Set a time limit for Instagram, TikTok, YouTube Shorts, Reddit or X in **Brave o
 
 **Privacy:** While running, Pip checks the active address locally, including on other sites. No browsing history is saved or sent. Private-window detection isn’t perfect. Pause for sensitive browsing.
 
+## Windows resource use
+
+We ran a [v0.4.5-preview.1 test build](CONTRIBUTING.md#windows-resource-test) three times on one Windows 11 laptop with a simulated feed in Brave. The figures exclude Brave.
+
+| What Pip was doing | Private RAM | RAM including shared pages | Average CPU |
+| --- | ---: | ---: | ---: |
+| Settings open, timer off | 22 MiB | 74 MiB | Not detected |
+| Checking an unrelated tab | 24 MiB | 83 MiB | 0.05% |
+| Animated nudge every 15 seconds | 26 MiB | 86 MiB | 0.35% |
+
+**Battery:** Not measured. The laptop was plugged in. CPU use alone can’t tell us how much battery Pip drains.
+
 [Settings preview](docs/preview.png) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Build from source](CONTRIBUTING.md#build-and-test) · [GPLv3 only](LICENSE)

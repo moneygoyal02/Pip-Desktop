@@ -45,6 +45,17 @@ For a browser or permissions change, report OS and browser versions, language, l
 - **Closing:** save all work. In a disposable profile, explicitly opt in for one launch. Test moving, narrowing, pinning or removing another tab during the walk. Test the last tab, a draft/reply, a dialog, a changed address, lost focus during the final check and a failed close. Expect no guessed action or retry. Test multiple reminder cycles, snooze, pause, resume and relaunch.
 - **Displays and lifecycle:** check clipping, multiple monitors, scale changes, minimizing, full screen, CPU while paused, long sessions, upgrades, clean uninstall and rollback. Verify a fresh warning after an interruption. Use the [full regression and efficiency matrix](ROADMAP.md) before broadening browser support.
 
+### Windows resource test
+
+The [README figures](README.md#windows-resource-use) come from three fresh starts of an instrumented build of [v0.4.5-preview.1](https://github.com/moneygoyal02/Pip-Desktop/releases/tag/v0.4.5-preview.1), not the installed app. The test laptop ran Windows 11 x64 with 16 logical processors and 125% display scaling.
+
+- **Workload:** A disposable Brave profile had two local tabs. The test simulated focus and feed addresses, but used Pip’s real toolbar and tab reads, timer and animation. Settings stayed in memory and tab closing was disabled.
+- **Timing:** After warm-up in each state, we sampled about 15 seconds with settings open, 17 seconds on an unrelated tab and 31 seconds with **Nudge only** set to 15 seconds. Each final interval included two complete reminders.
+- **RAM:** An external sampler checked Pip’s Windows working set about every 430 ms. Each figure is the median of the three run medians. The total includes private RAM and shared pages, so don’t add the columns.
+- **CPU:** We divided Pip’s accumulated processor time by the total elapsed time for each state across runs and normalized to all 16 logical processors. “Not detected” means no measurable change in that counter, not zero power use.
+
+For a battery estimate, repeat matched unplugged runs with Pip off and on. Keep the workload, brightness and power settings the same. Report the difference in discharge rates and the variation across runs, not the laptop’s total drain as Pip’s usage.
+
 ## Preparing a preview (maintainers)
 
 1. Before public access, review rights to all code and artwork, the **full Git history** for private material, notices and author attribution. Enable and test GitHub private vulnerability reporting and verify the link in the security policy. Require MFA for maintainers, protect the default branch and version tags, and require independent review of workflow and build changes. Keep action references pinned to full upstream commit IDs. Verify tool hashes against the official release when updating them.
