@@ -4,9 +4,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fffcf4">
+  <meta name="theme-color" content="#f3f8e9">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; base-uri 'none'; script-src 'sha256-Mfw2FtwClI2tSqA9rmbyFFy6aMcHWOT3tKhB88JV02c='; style-src 'unsafe-inline'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self'; media-src 'self'; base-uri 'none'; script-src 'sha256-11yuRDbLca6XSxJRk+YW5Bvi8VhOQVaUMnLgPvy5voU='; style-src 'unsafe-inline'; form-action 'none'">
+  <link rel="preload" href="fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/fraunces-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
   <title>Pip Desktop — a local focus timer for social feeds</title>
   <meta name="description" content="A little bird walks across your tab bar when your time is up. Choose a reminder or close the feed. Free for Windows and macOS, with no browser extension.">
   <meta property="og:title" content="Pip Desktop — a local focus timer for social feeds">
@@ -14,286 +16,599 @@
   <meta property="og:url" content="https://pip-desktop.moneygoyal.in/">
   <link rel="canonical" href="https://pip-desktop.moneygoyal.in/">
   <meta property="og:description" content="A little bird walks across your tab bar when your time is up. Choose a reminder or close the feed. Free for Windows and macOS, with no browser extension.">
-  <meta property="og:image" content="https://pip-desktop.moneygoyal.in/pip-guide.jpg">
-  <meta property="og:image:alt" content="Pip, a mint-green bird with a sprout, overlooking a sunny mountain valley">
-  <meta property="og:image:width" content="1280">
-  <meta property="og:image:height" content="720">
+  <meta property="og:image" content="https://pip-desktop.moneygoyal.in/pip-desktop.jpg">
+  <meta property="og:image:alt" content="Scroll less. Live more. Pip walks along an illustrated tab bar above a sunrise landscape.">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:image" content="https://pip-desktop.moneygoyal.in/pip-desktop.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/png;base64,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">
   <style>
+    @font-face {
+      font-family: Bricolage;
+      src: url('fonts/bricolage-latin.woff2') format('woff2');
+      font-weight: 400 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: Fraunces;
+      src: url('fonts/fraunces-italic-latin.woff2') format('woff2');
+      font-weight: 550;
+      font-style: italic;
+      font-display: swap;
+    }
     :root {
       color-scheme: light;
-      --paper: #fffcf4;
-      --ink: #103a36;
-      --muted: #48665e;
-      --green: #0b765b;
-      --sage: #e7f2e7;
-      --soft: #eff3e8;
-      --line: #cfdfd4;
-      --lime: #daef87;
-      font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-      background: var(--paper);
+      --paper: #fffcf5;
+      --ink: #0c3632;
+      --muted: #365a54;
+      --green: #0c7254;
+      --lime: #d7ef81;
+      --line: #cdded1;
+      --ease: cubic-bezier(.18,.74,.28,1);
       color: var(--ink);
-      line-height: 1.55;
+      background: var(--paper);
+      font: 450 17px/1.5 Bricolage, 'Segoe UI', -apple-system, Arial, sans-serif;
       font-synthesis: none;
     }
     *, *::before, *::after { box-sizing: border-box; }
-    body, p, h1, h2, h3, ol, figure { margin: 0; }
-    img, svg, video { display: block; max-width: 100%; }
-    a { color: var(--green); text-decoration-thickness: .07em; text-underline-offset: .22em; }
-    a:hover { text-decoration-thickness: .13em; }
-    button, summary, a { -webkit-tap-highlight-color: transparent; }
-    button, summary { color: inherit; font: inherit; cursor: pointer; }
-    button { border: 0; padding: 0; background: transparent; }
+    body, ul, ol, figure, h1, h2, p { margin: 0; padding: 0; }
+    button, summary { cursor: pointer; color: inherit; font: inherit; }
+    button { border: 0; padding: 0; background: none; }
+    button, a, summary { -webkit-tap-highlight-color: transparent; }
+    strong, b { font-weight: 720; }
+    a { color: var(--green); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+    a:hover { text-decoration-thickness: 2px; }
+    img, svg, video { display: block; }
+    [id] { scroll-margin-top: 1.5rem; }
     [hidden] { display: none !important; }
-    [id] { scroll-margin-top: 2rem; }
-    :focus-visible { outline: 3px solid #c34817; outline-offset: 4px; }
-    .skip { position: absolute; z-index: 3; left: 1rem; top: -6rem; padding: 12px; color: white; background: var(--ink); }
+    :focus-visible { outline: 3px solid #bb4d17; outline-offset: 5px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .skip { position: fixed; z-index: 9; left: 1rem; top: -6rem; padding: 12px; color: white; background: var(--ink); }
     .skip:focus { top: .5rem; }
-    .wrap { width: min(1190px, calc(100% - 112px)); margin-inline: auto; }
-    .bar, .links, .wordmark, .actions, .try, .switch, .demo-button, .feeds, .feed-name, .small-link, .legal { display: flex; align-items: center; }
-    .bar { min-height: 100px; justify-content: space-between; gap: 20px; }
-    .wordmark { flex-shrink: 0; gap: 10px; font-size: 25px; font-weight: 830; line-height: 1; letter-spacing: -.045em; color: var(--ink); text-decoration: none; }
-    .mascot { display: block; width: 52px; aspect-ratio: 1; background: url('pip.webp') left center/1200% 100% no-repeat; }
-    .links { gap: clamp(18px, 3vw, 40px); font-size: 16px; font-weight: 630; }
-    .links a { color: var(--ink); text-decoration: none; }
-    .links a:hover { color: var(--green); text-decoration: underline; }
-    .links .source, .feedback-link { display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1.4px solid #b3ccbd; border-radius: 99px; padding: 10px 20px; text-decoration: none; }
-    .links .source:hover, .feedback-link:hover { background-color: var(--sage); text-decoration: none; }
-    .hero { display: grid; grid-template-columns: minmax(0, .847fr) minmax(0, 1.153fr); align-items: center; gap: clamp(36px, 5vw, 76px); padding: clamp(45px, 5.5vw, 87px) 0 clamp(55px, 5.2vw, 78px); }
-    .eyebrow { font-weight: 760; font-size: 13px; letter-spacing: .115em; color: var(--green); text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
-    .eyebrow::before { content: ''; display: inline-block; border-radius: 100%; width: 9px; height: 9px; background: #20a67f; flex: none; }
-    h1, h2 { line-height: 1.04; letter-spacing: -.053em; text-wrap: balance; font-weight: 820; }
-    h1 { margin: 18px 0 34px; font-size: clamp(55px, 6.35vw, 87px); }
-    h1 em { display: inline-block; position: relative; font-family: Georgia, 'Times New Roman', serif; color: var(--green); font-size: 1.13em; font-weight: 400; letter-spacing: -.054em; line-height: 1; }
-    h1 em svg { width: 99%; position: absolute; bottom: -.14em; left: 0; height: .14em; }
-    .lede { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.52; color: var(--muted); max-width: 465px; letter-spacing: -.012em; }
-    .lede strong { color: var(--ink); font-weight: 660; }
-    .actions { margin: 29px 0 18px; gap: 12px; max-width: 475px; }
-    .download { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: clamp(9px, .96vw, 14px); background: var(--ink); color: white; text-decoration: none; padding: 15px clamp(13px, 1.45vw, 21px); border-radius: 18px; min-height: 81px; flex: 1; transition: transform .18s, background .18s; }
-    .download:hover { background: #19534a; transform: translateY(-2px); }
-    .download.mac { color: var(--ink); background: var(--lime); }
-    .download.mac:hover { background: #cfec67; }
-    .download b { display: block; font-size: 18px; font-weight: 700; line-height: 1.3; }
-    .download small { display: block; font-size: 12px; line-height: 1.4; margin-top: 3px; white-space: nowrap; }
+    .wrap { width: min(1260px, 87%); margin-inline: auto; }
+    .daylight { isolation: isolate; overflow: hidden; position: relative; background: #fff6d9; }
+    .horizon {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(ellipse 64% 91% at 13% 54%, #fffdf3 8%, #fffbeaeb 48%, #fff9ef00 87%),
+                  linear-gradient(175deg, #c9eee4 3%, #bde8e0 17%, #e9efd1 49%, #ffe5af 71%, #ffd19a 97%);
+    }
+    .sunlight { position: absolute; top: clamp(112px, 8.95vw, 168px); left: calc(50% + min(25vw, 357px)); width: clamp(160px, 15.8vw, 290px); aspect-ratio: 1; }
+    .solar-disc { width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(#fff8b6, #ffd373); box-shadow: 0 0 0 19px #fff6bc4f, 0 0 0 44px #fff8ca2c, 0 0 74px 29px #fff9bb78; }
+    .high-air { overflow: visible; width: 100%; height: auto; position: absolute; top: 0; }
+    .hill-layers { position: absolute; inset-inline: 0; bottom: -1px; height: clamp(318px, 32vw, 460px); }
+    .valley { width: 100%; height: 100%; overflow: visible; }
+    .bar, .wordmark, .links, .links .source, .eyebrow, .actions, .switch, .switch button, .try, .demo-note, .feeds, .feeds ul, .feed-name, .legal, .small-link, .feedback-link { display: flex; align-items: center; }
+    .bar { justify-content: space-between; gap: 26px; min-height: 100px; }
+    .wordmark { gap: 9px; font-size: 26px; line-height: 1; letter-spacing: -.058em; font-weight: 790; text-decoration: none; color: var(--ink); }
+    .mascot { flex: none; width: 52px; aspect-ratio: 1; display: block; background: url('pip.webp') left center/1200% 100% no-repeat; }
+    .links { gap: clamp(23px, 3vw, 46px); font-size: 16px; font-weight: 625; }
+    .links a { text-decoration: none; color: var(--ink); position: relative; }
+    .links a:not(.source)::after { content: ''; height: 2px; background: currentColor; position: absolute; inset: auto 0 -5px; transform-origin: left; transform: scaleX(0); }
+    .links a:not(.source):is(:hover,:focus-visible)::after { transform: scaleX(1); }
+    .links .source { gap: 10px; border-radius: 99px; padding: 11px 22px; border: 1.25px solid #244f457a; background: #fffef240; }
+    .links .source:is(:hover,:focus-visible) { background: var(--ink); color: white; }
+    .hero { display: grid; grid-template-columns: minmax(0, .855fr) minmax(0, 1.145fr); gap: clamp(36px, 4vw, 68px); align-items: center; padding-top: clamp(44px, 4.25vw, 80px); padding-bottom: clamp(141px, 12vw, 196px); }
+    .pitch { position: relative; }
+    .eyebrow { gap: .7em; color: var(--green); font-size: 12px; line-height: 1.3; font-weight: 720; letter-spacing: .108em; text-transform: uppercase; }
+    .eyebrow span { opacity: .85; }
+    h1, h2 { font-weight: 790; line-height: 1.01; letter-spacing: -.061em; }
+    h1 em, h2 em { font: italic 550 1.02em/.98 Fraunces, Georgia, serif; letter-spacing: -.066em; color: var(--green); }
+    h1 { margin: 20px 0 35px -5px; font-size: clamp(62px, 7.12vw, 105px); line-height: .99; white-space: nowrap; letter-spacing: -.065em; word-spacing: .061em; }
+    h1 em { letter-spacing: -.065em; word-spacing: .052em; }
+    h1 span { position: relative; display: inline-block; }
+    .rays { position: absolute; pointer-events: none; width: .42em; height: .39em; right: -.22em; top: .016em; transform-origin: bottom left; }
+    .flourish { position: absolute; width: 105%; height: .18em; bottom: -.14em; left: -3%; z-index: -1; transform-origin: left; }
+    .lede { font-size: clamp(18px, 1.45vw, 21px); color: var(--muted); line-height: 1.46; letter-spacing: -.014em; max-width: 462px; text-wrap: pretty; }
+    .lede strong { white-space: nowrap; color: var(--ink); font-weight: 680; }
+    .actions { margin: 30px 0 19px; max-width: 462px; gap: 13px; }
+    .download { min-width: 0; display: grid; align-items: center; grid-template-columns: auto minmax(0, 1fr) auto; gap: clamp(10px, 1vw, 15px); flex: 1; padding: 16px 19px; border-radius: 20px; text-decoration: none; background: var(--ink); color: var(--paper); box-shadow: 0 5px 0 #042d251e, 0 10px 22px #113d3414; }
+    .download.mac { background: var(--lime); color: var(--ink); box-shadow: 0 5px 0 #59782624, 0 10px 22px #51602112; }
+    .download:hover { background: #155449; }
+    .download.mac:hover { background: #ccec6b; }
     .download .platform { width: 24px; height: 24px; }
     .download .arr { width: 18px; height: 18px; }
-    .disclosure, .reference { color: var(--muted); line-height: 1.55; font-size: 14px; }
-    .reference { display: flex; flex-wrap: wrap; gap: 4px 15px; margin-top: 5px; font-weight: 600; }
-    .playground { min-width: 0; }
-    .sky { width: 100%; border-radius: 34px; fill: var(--ink); font-family: 'Segoe UI', Arial, sans-serif; }
-    .try { margin-top: 17px; justify-content: space-between; gap: 6px; }
-    .switch { background: #ecf0e5; padding: 5px; border-radius: 16px; }
-    .switch button, .demo-button { min-height: 44px; padding: 11px 19px; font-weight: 670; font-size: 15px; border-radius: 12px; line-height: 1.35; }
-    .switch button:hover { color: var(--green); }
-    .switch button[aria-pressed="true"] { background: var(--ink); color: white; }
-    .demo-button { gap: 9px; border: 1px solid #c5d7c9; border-radius: 15px; }
-    .demo-button:hover { background: var(--sage); }
-    .demo-button svg { width: 19px; height: 19px; }
-    .demo-caption { margin: 9px 0 0 2px; font-size: 14px; color: var(--muted); }
-    .feeds { gap: 16px 24px; padding: 25px 4px; justify-content: space-between; border-top: 1px solid var(--line); flex-wrap: wrap; }
-    .feed-name { font-size: 17px; font-weight: 650; gap: 10px; letter-spacing: -.015em; }
-    .feed-name i { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 12px; font-style: normal; font-size: 20px; font-weight: 800; }
-    .feeds > span:first-child { color: var(--muted); font-size: 15px; font-weight: 590; }
-    .walkthrough { margin-top: 55px; padding: 82px 0; color: var(--paper); background: var(--ink); }
-    .walkthrough a, .walkthrough .eyebrow { color: var(--lime); }
-    .walkthrough .eyebrow::before { background: var(--lime); }
+    .download b { display: block; font-size: 19px; font-weight: 710; line-height: 1.18; letter-spacing: -.03em; }
+    .download small { display: block; font-size: 12px; margin-top: 4px; line-height: 1.25; white-space: nowrap; font-weight: 490; }
+    .disclosure, .reference { font-size: 13.5px; font-weight: 500; line-height: 1.5; color: var(--muted); }
+    .reference { display: flex; flex-wrap: wrap; gap: 3px 17px; margin-top: 5px; font-weight: 580; }
+    .reference a { color: #1a584a; }
+    .playground { min-width: 0; text-align: center; position: relative; padding-top: 26px; }
+    .perspective { perspective: 1400px; }
+    .browser-glass { display: block; position: relative; width: 100%; color: var(--ink); font-family: inherit; border-radius: 31px; opacity: 1; touch-action: manipulation; isolation: isolate; }
+    .browser-glass:disabled { cursor: default; }
+    .browser-glass::before { content: ''; position: absolute; inset: 7.25% 1% 2.15%; z-index: -1; border-radius: 4.7% / 8.4%; box-shadow: 0 32px 53px -17px #1542385c, 0 9px 20px -6px #164e3e35; }
+    .sky { width: 100%; height: auto; overflow: visible; fill: var(--ink); user-select: none; pointer-events: none; }
+    .try { position: relative; width: fit-content; max-width: 100%; justify-content: center; gap: 16px; margin: 25px auto 0; padding: 6px; border-radius: 999px; background: #fffef2f2; box-shadow: inset 0 0 0 1px white, 0 9px 29px #153d3524; }
+    .demo-note { margin-left: 13px; gap: 7px; text-transform: uppercase; letter-spacing: .08em; color: #365b50; font-size: 11px; font-weight: 730; }
+    .demo-note::before { content:''; width: 7px; height: 7px; border-radius: 50%; background: #19a072; }
+    .motion-paused .demo-note::before { background: #d1933d; }
+    .switch { padding: 0; position: relative; isolation: isolate; border-radius: 99px; background: #e8efe3; }
+    .switch::before { content: ''; position: absolute; width: 50%; inset: 0 auto 0 0; border-radius: 99px; background: var(--ink); z-index: -1; }
+    .switch[data-choice="close"]::before { transform: translateX(100%); }
+    .switch button { min-width: 125px; min-height: 44px; padding: 10px; justify-content: center; gap: 7px; border-radius: 99px; font: 655 14px/1.2 Bricolage, 'Segoe UI', sans-serif; }
+    .switch button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .switch button[aria-pressed="true"] { color: #fffef4; }
+    .switch button[aria-pressed="false"]:hover { color: var(--green); }
+
+    .feeds { justify-content: space-between; gap: 25px; padding: 31px 5px 70px; }
+    .feeds h2 { color: #43635a; font-size: 14px; font-weight: 620; letter-spacing: .01em; white-space: nowrap; }
+    .feeds ul { flex-wrap: wrap; gap: 19px clamp(34px, 4.5vw, 77px); justify-content: center; list-style: none; }
+    .feed-name { gap: 11px; font-size: 19px; font-weight: 705; letter-spacing: -.035em; }
+    .feed-name i { display: grid; place-items: center; font: normal 800 20px/1 Bricolage, sans-serif; width: 39px; height: 39px; border-radius: 14px; }
+    .feed-name .ig { color: #c33362; background: #ffdfdd; }
+    .feed-name .tt { color: #0f625c; background: #bbefe6; }
+    .feed-name .yt { color: #cb4425; background: #ffe0d2; }
+    .feed-name .rd { color: #a54a0f; background: #ffe7b5; }
+    .feed-name .xapp { color: #132e28; background: #e1e8de; }
+    .layout { display: grid; grid-template-columns: minmax(0,.81fr) minmax(0,1.19fr); gap: clamp(43px,5vw,89px); align-items: center; }
+    .walkthrough {
+      isolation: isolate;
+      position: relative;
+      overflow: hidden;
+      border-radius: 42px;
+      color: var(--paper);
+      background: radial-gradient(ellipse at 82% 85%, #467d70 2%, transparent 61%), linear-gradient(137deg,#082f2d 14%, #134844 72%, #2e675f);
+    }
+    .twilight, .meadow { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+    .moon { width: 66px; aspect-ratio: 1; position: absolute; right: 6%; top: 3%; border-radius: 50%; box-shadow: -13px 10px #fff0ad; transform: rotate(-22deg); z-index: -1; }
+    .instructions { padding: clamp(60px,5.4vw,84px) clamp(39px,5.3vw,80px) clamp(81px,6.5vw,116px); }
+    .walkthrough a { color: #d7f595; }
     .walkthrough :focus-visible { outline-color: var(--lime); }
-    .layout { display: grid; grid-template-columns: .82fr 1.18fr; gap: clamp(45px, 6vw, 91px); align-items: center; }
-    .layout > * { min-width: 0; }
-    h2 { font-size: clamp(38px, 3.85vw, 56px); margin: 16px 0 24px; line-height: 1.09; }
-    .steps { list-style: none; padding: 0; counter-reset: step; display: grid; gap: 18px; font-size: 17px; line-height: 1.5; color: #e0efe6; }
-    .steps li { display: grid; grid-template-columns: 30px auto; gap: 12px; }
-    .steps li::before { content: counter(step); counter-increment: step; display: grid; place-items: center; border-radius: 50%; background: #21544d; width: 29px; height: 29px; font-size: 15px; font-weight: 720; color: var(--lime); }
-    .steps strong { color: var(--paper); }
-    .guide { padding-block: 4px; }
-    video { width: 100%; height: auto; aspect-ratio: 16/9; border-radius: 22px; background: #082723; }
-    .information { padding: 98px 0 95px; align-items: start; }
-    .information .intro p:not(.eyebrow) { font-size: 18px; color: var(--muted); max-width: 415px; line-height: 1.6; }
-    .small-link { gap: 8px; margin-top: 21px; font-weight: 650; }
+    .walkthrough .eyebrow, .intro .eyebrow { gap: 10px; }
+    .walkthrough .eyebrow { color: #d1efa7; }
+    .walkthrough .eyebrow::before, .intro .eyebrow::before { content: ''; width: 28px; height: 2px; background: currentColor; }
+    h2 { margin: 17px 0 25px; font-size: clamp(40px,4.1vw,61px); line-height: 1.04; text-wrap: balance; }
+    .walkthrough h2 { font-size: clamp(39px,3.55vw,55px); }
+    .walkthrough em { display: inline-block; color: var(--lime); }
+    .steps { list-style: none; display: grid; counter-reset: cue; gap: 21px; margin-top: 31px; }
+    .steps li { position: relative; display: grid; grid-template-columns: 37px auto; align-items: start; gap: 15px; }
+    .steps li::before { display: grid; place-items: center; width: 37px; height: 37px; margin-top: 1px; border-radius: 50%; border: 1px solid #b5ddba6b; background: #1c5147; font-size: 15.5px; line-height: 1; font-weight: 660; color: #dcf693; counter-increment: cue; content: counter(cue,decimal-leading-zero); }
+    .steps li:not(:last-child)::after { content: ''; position: absolute; top: 43px; bottom: -16px; left: 18px; border-left: 1.6px dashed #a8d7be52; }
+    .steps strong { display: block; font-size: 19px; line-height: 1.38; letter-spacing: -.021em; font-weight: 675; }
+    .steps p { font-size: 16px; line-height: 1.49; margin-top: 3px; color: #d7eae0; }
+    .steps li[aria-current="step"]::before { background: var(--lime); color: var(--ink); border-color: var(--lime); box-shadow: 0 0 0 5px #dcf69325; }
+    .steps li[aria-current="step"] strong { color: var(--lime); }
+    .guide { border: 1px solid #e3ffef45; padding: 9px; border-radius: 27px; box-shadow: 0 20px 47px -22px #071d1e99; background: #ecffe81c; }
+    .guide video { display: block; width: 100%; height: auto; aspect-ratio: 16/9; border-radius: 19px; background-color: #052623; }
+    .information { align-items: start; padding: clamp(76px,8.5vw,126px) clamp(17px,3.9vw,64px); }
+    .intro p:not(.eyebrow) { color: var(--muted); max-width: 407px; font-size: 18px; line-height: 1.55; }
+    .small-link { width: fit-content; gap: 9px; margin-top: 18px; font-weight: 665; font-size: 16px; }
+    .keepsake { width: min(100%,324px); height: auto; margin: 30px 0 0 -8px; }
     .faq { border-top: 1px solid var(--line); }
     .faq details { border-bottom: 1px solid var(--line); }
-    .faq summary { list-style: none; font-size: 19px; padding: 21px 1px; display: flex; justify-content: space-between; gap: 14px; align-items: center; font-weight: 675; line-height: 1.45; letter-spacing: -.02em; }
+    .faq summary { display: flex; align-items: center; justify-content: space-between; gap: 15px; list-style: none; font-size: 20px; font-weight: 660; line-height: 1.35; padding: 22px 0; letter-spacing: -.023em; }
     .faq summary::-webkit-details-marker { display: none; }
-    .faq summary::after { content: '+'; font-weight: 460; font-size: 25px; color: var(--green); line-height: 1; }
-    .faq details[open] summary::after { content: '−'; }
+    .faq summary::after { content: '+'; display: grid; flex: none; place-items: center; width: 30px; height: 30px; font: 420 23px/1 Bricolage, sans-serif; color: #226953; border-radius: 50%; background: #e4efe3; }
     .faq details[open] summary, .faq summary:hover { color: var(--green); }
-    .faq p { font-size: 17px; color: var(--muted); padding: 0 26px 24px 0; max-width: 64ch; }
-    .feedback { background: var(--sage); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 29px; padding: 39px 55px; border-radius: 28px; }
-    .feedback .mascot { width: 84px; background-position: 81.81818% center; }
-    .feedback h2 { font-size: clamp(26px, 2.7vw, 35px); line-height: 1.15; margin: 0 0 9px; letter-spacing: -.035em; }
-    .feedback p { color: var(--muted); max-width: 605px; }
-    .feedback-link { color: var(--paper); background: var(--ink); font-weight: 670; padding: 14px 21px; }
-    .feedback-link:hover { color: white; background: var(--green); }
-    .legal { justify-content: space-between; flex-wrap: wrap; gap: 16px 28px; padding: 41px 0 50px; color: var(--muted); font-size: 14px; }
-    .legal nav { display: flex; flex-wrap: wrap; gap: 13px 24px; }
+    .faq details[open] summary::after { background: var(--green); color: white; transform: rotate(45deg); }
+    .faq p { font-size: 16.8px; color: var(--muted); max-width: 64ch; line-height: 1.56; padding: 0 40px 24px 0; }
+    .feedback { isolation: isolate; position: relative; overflow: hidden; display: grid; grid-template-columns: auto 1fr auto; align-items: center; padding: 56px clamp(47px,7vw,104px) 70px; gap: clamp(19px, 2.8vw, 44px); background: linear-gradient(115deg,#cef1d8,#f7efc1); border-radius: 35px; }
+    .feedback h2 { margin: 0 0 10px; font-size: clamp(31px, 2.6vw, 43px); line-height: 1.14; }
+    .feedback .mascot { width: 98px; background-position: 81.81818% center; }
+    .feedback p { max-width: 583px; color: #2b5046; line-height: 1.5; font-size: 16px; }
+    .feedback p a { color: var(--ink); font-weight: 625; }
+    .feedback-link { gap: 14px; justify-content: center; background: var(--ink); color: var(--paper); font-weight: 655; font-size: 16px; padding: 16px 24px; border-radius: 999px; text-decoration: none; }
+    .feedback-link:hover { background: var(--green); }
+    .legal { gap: 15px 30px; justify-content: space-between; flex-wrap: wrap; font-size: 14px; color: var(--muted); padding: 42px 0 52px; }
+    .legal nav { display: flex; align-items: center; flex-wrap: wrap; gap: 11px 23px; }
     .legal a { color: var(--ink); }
-    @media (max-width: 1160px) {
-      .wrap { width: min(100% - 72px, 1080px); }
-      .hero { grid-template-columns: .92fr 1.08fr; gap: 34px; }
-      .download .platform { display: none; }
-      .download { grid-template-columns: 1fr auto; }
-      .feedback { padding: 35px 30px; }
+
+    @media (min-width: 1700px) {
+      .high-air { width: 1680px; left: 50%; margin-left: -840px; }
+      .hero { padding-top: 88px; padding-bottom: 188px; }
     }
-    @media (max-width: 960px) {
-      .wrap { width: min(100% - 54px, 740px); }
-      .hero, .layout { grid-template-columns: 1fr; gap: 44px; }
-      .hero { padding-top: 42px; }
+    @media (max-width: 1190px) {
+      .wrap { width: 90%; }
+      .bar { min-height: 88px; }
+      .hero { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 28px; }
+      .eyebrow { font-size: 11.5px; }
+      h1 { font-size: 7.4vw; }
+      .download { padding: 15px; gap: 10px; }
+      .download .arr { display: none; }
+      .download .platform { width: 21px; height: 21px; }
+      .feeds ul { gap: 20px 3.3vw; }
+      .feed-name { font-size: 17px; gap: 8px; }
+      .feed-name i { width: 36px; height: 36px; }
+      .feedback { padding: 49px 6.7vw 69px; }
+      .feedback .mascot { width: 80px; }
+      .feedback-link { font-size: 15px; padding: 14px 20px; }
+      .layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+    }
+    @media (max-width: 940px) {
+      .wrap { width: min(91%,734px); }
+      .hero { grid-template-columns: 1fr; padding-top: 44px; padding-bottom: clamp(105px,21vw,159px); gap: 38px; }
+      .horizon { background: radial-gradient(ellipse at 50% 20%,#fffdf2 3%,#fff8da73 45%, transparent 68%), linear-gradient(#daf2e6 0%, #fff9e8 29%, #c8ece2 59%, #ffe4a6 80%); }
+      .sunlight { top: auto; left: 66%; bottom: min(52vw + 107px, 490px); width: clamp(111px, 26vw, 206px); }
+      .high-air { width: 141%; top: auto; right: -10%; bottom: min(45vw + 129px, 454px); }
+      .hill-layers { height: clamp(223px,42vw,324px); left: -40%; right: -9%; }
+      .paper-trail, .airplane { display: none; }
       .pitch { text-align: center; }
       .pitch .eyebrow, .actions, .reference { justify-content: center; }
-      h1 { font-size: clamp(62px, 10vw, 84px); }
+      h1 { font-size: clamp(64px,11.5vw,91px); margin-inline: auto; }
+      .lede { max-width: 517px; text-wrap: balance; font-size: 20px; }
       .lede, .actions { margin-inline: auto; }
-      .lede { max-width: 550px; font-size: 20px; }
-      .download { text-align: left; grid-template-columns: auto 1fr auto; }
-      .download .platform { display: block; }
-      .playground { width: min(100%, 700px); margin: auto; }
-      .feeds { justify-content: center; }
-      .feeds > span:first-child { width: 100%; text-align: center; }
-      .walkthrough { margin-top: 32px; padding: 58px 0; }
-      h2 { font-size: 46px; }
-      .steps { max-width: 620px; }
-      .information { padding: 62px 0; gap: 31px; }
-      .information .intro p:not(.eyebrow) { max-width: 580px; }
-      .feedback { grid-template-columns: auto 1fr; gap: 18px 25px; }
+      .actions { text-align: left; }
+      .download .arr { display: block; }
+      .playground { width: min(100%,670px); justify-self: center; padding-top: 8px; }
+      .try { margin-top: 20px; }
+      .feeds { flex-direction: column; padding: 22px 0 54px; gap: 18px; }
+      .feeds ul { gap: 17px 25px; }
+      .layout { grid-template-columns: 1fr; gap: 36px; }
+      .instructions { padding: 61px 9% 88px; }
+      .walkthrough h2, h2 { font-size: 50px; }
+      .moon { top: 4%; right: 7%; width: 56px; }
+      .steps { margin-top: 27px; max-width: 528px; }
+      .twilight { height: 70%; top: auto; }
+      .information { padding: 76px 3vw; }
+      .intro { position: relative; }
+      .intro p:not(.eyebrow) { width: 72%; }
+      .keepsake { width: 34%; position: absolute; right: -4%; bottom: 32px; }
+      .feedback { grid-template-columns: auto 1fr; gap: 20px 23px; padding: 51px 8% 85px; }
       .feedback-link { grid-column: 2; justify-self: start; }
+      .feedback .mascot { width: 77px; }
+      .legal { justify-content: center; }
+      .legal nav { justify-content: center; }
     }
-    @media (max-width: 670px) {
-      .wrap { width: calc(100% - 38px); }
-      .bar { min-height: 78px; gap: 12px; }
-      .wordmark { gap: 6px; font-size: 20px; }
-      .mascot { width: 41px; }
-      .links { gap: 14px; font-size: 14px; }
+    @media (max-width: 690px) {
+      .bar { min-height: 76px; gap: 16px; }
+      .links { font-size: 14px; gap: 16px; }
       .links .optional { display: none; }
-      .links .source { gap: 5px; padding: 8px 13px; }
-      .hero { padding: 32px 0 47px; gap: 38px; }
-      h1 { font-size: clamp(47px, 13.7vw, 72px); margin: 16px 0 27px; }
-      .eyebrow { font-size: 11.5px; }
-      .lede { max-width: 421px; font-size: 17px; line-height: 1.5; }
-      .actions { gap: 9px; margin-top: 23px; margin-bottom: 15px; }
-      .download .platform { display: none; }
-      .download { grid-template-columns: 1fr auto; padding: 13px 15px; gap: 6px; border-radius: 15px; min-height: 72px; }
-      .download b { font-size: 17px; }
-      .download small { white-space: normal; }
-      .disclosure, .reference { font-size: 13px; }
-      .reference { gap: 5px 12px; }
-      .sky { border-radius: 22px; }
-      .try { margin-top: 13px; }
-      .switch { padding: 4px; border-radius: 14px; }
-      .switch button, .demo-button { font-size: 14px; padding: 12px 13px; }
-      .demo-button { gap: 6px; border-radius: 14px; }
-      .demo-caption { font-size: 13px; }
-      .feed-name { gap: 6px; font-size: 15px; }
-      .feed-name i { width: 28px; height: 28px; border-radius: 9px; font-size: 16px; }
-      .feeds { gap: 14px 18px; }
-      .walkthrough { padding: 49px 0; margin-top: 25px; }
-      .layout { gap: 32px; }
-      h2 { font-size: 38px; margin: 13px 0 19px; }
-      .steps, .information .intro p:not(.eyebrow), .faq p { font-size: 16px; }
-      video { border-radius: 15px; }
-      .information { padding: 48px 0; }
-      .faq summary { font-size: 17px; padding-block: 18px; }
-      .feedback { padding: 23px; border-radius: 23px; display: block; }
-      .feedback .mascot { width: 65px; margin-bottom: 10px; }
-      .feedback-link { margin-top: 20px; font-size: 15px; }
-      .legal { padding-block: 29px 39px; }
-    }
-    @media (max-width: 401px) {
-      .wrap { width: calc(100% - 30px); }
-      .links .source svg { display: none; }
-      .links .source { padding-inline: 10px; }
-      .links { gap: 10px; font-size: 13px; }
-      .wordmark { font-size: 18px; }
-      .mascot { width: 35px; }
-      .switch button, .demo-button { padding: 12px 9px; font-size: 13px; }
-      .download { padding-inline: 12px; }
-      .download small { font-size: 11.4px; }
-    }
-    @media (max-width: 345px) {
-      .links .setup-nav { display: none; }
-      .pitch .eyebrow { font-size: 10.5px; letter-spacing: .08em; }
+      .links .source { padding: 9px 15px; gap: 6px; }
+      .wordmark { font-size: 21px; gap: 6px; }
+      .mascot { width: 40px; }
+      .hero { padding-top: 35px; gap: 32px; }
+      h1 { margin-top: 16px; margin-bottom: 28px; font-size: clamp(53px,14.5vw,78px); }
+      .lede { max-width: 438px; font-size: 17.5px; line-height: 1.46; }
+      .pitch .eyebrow { font-size: 10px; letter-spacing: .095em; }
+      .pitch .eyebrow svg { width: 19px; }
+      .actions { margin-block: 23px 17px; gap: 10px; }
+      .download { border-radius: 17px; padding: 13px; grid-template-columns: auto 1fr; }
       .download .arr { display: none; }
-      .download { grid-template-columns: 1fr; }
-      .switch button, .demo-button { padding-inline: 8px; }
+      .download b { font-size: 17px; }
+      .download small { font-size: 11px; }
+      .disclosure, .reference { font-size: 12.7px; }
+      .reference { gap: 5px 12px; }
+      .try { padding: 4px; gap: 12px; margin-top: 15px; }
+      .demo-note { margin-left: 10px; font-size: 10px; }
+      .switch button { font-size: 13px; padding: 9px; min-width: 110px; }
+      .switch button svg { width: 15px; height: 15px; }
+      .feeds { padding: 24px 0 41px; }
+      .feeds ul { gap: 16px 20px; }
+      .feed-name { font-size: 15px; gap: 7px; }
+      .feed-name i { width: 31px; height: 31px; font-size: 17px; border-radius: 10px; }
+      .feed-name svg { width: 18px; height: 18px; }
+      .walkthrough { border-radius: 30px; }
+      .instructions { padding: 41px 6.6% 66px; gap: 31px; }
+      .walkthrough h2, h2 { font-size: clamp(35px, 8.3vw, 45px); }
+      .walkthrough h2 { margin: 16px 0 23px; }
+      .steps { margin-top: 10px; }
+      .steps li { gap: 13px; grid-template-columns: 32px auto; }
+      .steps li::before { width: 32px; height: 32px; font-size: 14px; }
+      .steps li:not(:last-child)::after { left: 15px; top: 38px; }
+      .steps strong { font-size: 17px; }
+      .steps p { font-size: 15px; }
+      .moon { top: 15px; width: 36px; box-shadow: -8px 6px #fff0ad; }
+      .twilight { height: 54%; }
+      .guide { padding: 5px; border-radius: 16px; margin-inline: -5px; }
+      .guide video { border-radius: 12px; }
+      .information { padding: 55px 1.5vw; gap: 30px; }
+      .intro p:not(.eyebrow) { width: 100%; max-width: 520px; font-size: 16.5px; }
+      .intro h2 { margin-block: 18px; font-size: clamp(37px, 9vw, 45px); }
+      .keepsake { right: 0; bottom: auto; top: 38px; width: 43%; max-width: 185px; }
+      .faq summary { font-size: 17px; padding: 17px 0; }
+      .faq p { font-size: 16px; padding: 0 13px 22px 0; }
+      .feedback { grid-template-columns: 1fr; gap: 14px; padding: 28px 25px 77px; border-radius: 28px; }
+      .feedback h2 { font-size: 29px; }
+      .feedback .mascot { width: 62px; }
+      .feedback-link { grid-column: 1; margin-top: 5px; }
+      .feedback p { font-size: 15px; }
+      .meadow { top: auto; bottom: 0; height: 133px; }
+      .legal { padding-block: 28px 38px; font-size: 13px; }
+      .legal nav { gap: 10px 17px; }
     }
-    .playback { display: flex; gap: 8px; }
-    .playback .demo-button { justify-content: center; min-width: 44px; padding: 10px; }
-    .playback #play-toggle { min-width: 112px; }
-    .demo-button:disabled { opacity: .6; cursor: default; }
-    .demo-button:disabled:hover { background: transparent; }
-    @media (max-width: 520px) {
-      .playback { gap: 5px; }
-      .playback #play-toggle { min-width: 44px; }
-      #demo-label { display: none; }
+    @media (max-width: 440px) {
+      .wrap { width: calc(100% - 32px); }
+      .links { gap: 12px; font-size: 13px; }
+      .links .source { padding-inline: 11px; }
+      .mascot { width: 36px; }
+      .wordmark { font-size: 19px; }
+      .actions .download { gap: 9px; }
+      .try { gap: 10px; }
+      .switch button { min-width: 109px; }
+      .hero { padding-bottom: 108px; }
     }
-    @media (prefers-reduced-motion: no-preference) {
-      /* The illustration and the walker share the same pause and visibility gates. */
-      .sky .halo { transform-box: fill-box; transform-origin: center; animation: glow 5.8s ease-in-out infinite; }
-      .sky .cloud { animation: drift 11s ease-in-out -3s infinite alternate; }
-      .sky .cloud.far { animation-duration: 15s; animation-delay: -17s; }
-      .sky .cloud.near { animation-duration: 8s; animation-delay: -4s; }
-      .sky .flock { animation: glide 9s ease-in-out -2s infinite alternate; }
-      .sky .twinkle { animation: twinkle 4.8s ease-in-out infinite; }
-      .sky .twinkle.late { animation-delay: -2.6s; }
-      .sky .ripple { animation: shimmer 4s ease-in-out infinite alternate; }
-      .sky .heart { transform-box: fill-box; transform-origin: center; animation: beat 6.7s ease-out infinite; }
-      .sky .plant { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 2.6s ease-in-out infinite alternate; }
-      .playground:not(.playing) .sky .ambient { animation-play-state: paused; }
-      @keyframes drift { from { transform: translateX(-14px); } to { transform: translateX(19px); } }
-      @keyframes glow { 50% { transform: scale(1.14); opacity: .17; } }
-      @keyframes glide { from { transform: translate(-30px, 5px); } to { transform: translate(24px, -7px); } }
-      @keyframes twinkle { 0%, 100% { opacity: .24; } 40%, 56% { opacity: 1; } }
-      @keyframes shimmer { from { transform: translateX(-6px); opacity: .45; } to { transform: translateX(5px); opacity: 1; } }
-      @keyframes beat { 0%, 53%, 67%, 100% { transform: scale(1); } 58% { transform: scale(1.24); } 61% { transform: scale(.95); } 64% { transform: scale(1.12); } }
-      @keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+    @media (max-width: 375px) {
+      .bar { gap: 10px; }
+      .wordmark { font-size: 18px; }
+      .links .source svg { display: none; }
+      .links { gap: 9px; }
+      .download { padding: 13px 9px; }
+      .download .platform { width: 18px; height: 18px; }
+      .reference, .disclosure { font-size: 11.8px; }
+      .pitch .eyebrow { font-size: 9.6px; gap: 6px; }
+      .demo-note { display: none; }
+      .intro h2 { font-size: 35px; }
+      .keepsake { width: 37%; top: 38px; }
+      .feed-name { font-size: 14px; gap: 5px; }
+      .feed-name i { width: 28px; height: 28px; }
+      .feeds ul { gap: 12px; }
+    }
+    @media (max-width: 343px) {
+      .links .setup-nav { display: none; }
+      .actions .download { gap: 6px; }
+      .download small { font-size: 10.5px; }
+      .reference { gap: 4px 10px; }
+    }
 
-      /* One-shot page accents never hide content when JavaScript is unavailable. */
-      h1 em svg { transform-origin: left; animation: mark .73s .14s cubic-bezier(.2,.65,.25,1) backwards; }
-      .wordmark .mascot, .feedback.arrive .mascot { animation: hello .76s .2s ease-out; }
-      .wordmark:is(:hover,:focus-visible) .mascot, .feedback:hover .mascot { animation: hop .57s ease-out; }
-      .download:is(:hover,:focus-visible) .arr { animation: drop .48s ease-out; }
-      .links a svg, .feedback-link svg, .small-link svg { transition: transform .2s; }
-      :is(.links a, .feedback-link, .small-link):is(:hover,:focus-visible) svg { transform: translate(2px, -2px); }
-      .switch button { transition: background-color .17s, color .17s; }
-      #replay:is(:hover,:focus-visible) svg { animation: spin .46s ease-out; }
-      .feed-name.arrive i { animation: hello .54s var(--delay, 0ms) ease-out backwards; }
+    @media (prefers-reduced-motion: no-preference) {
+      .daylight { --drift: 0px; --depth: 0px; --tilt: 0deg; --rise: 0deg; }
+      .mountains { transform: translate3d(calc(var(--drift) * -.5),var(--depth),0); }
+      .hills { transform: translate3d(calc(var(--drift) * .4),calc(var(--depth) * .44),0); }
+      .foothills { transform: translate3d(var(--drift),0,0); }
+      .sunlight { transform: translate3d(calc(var(--drift) * -.5),calc(var(--depth) * 1.3),0); }
+      .perspective { transform: perspective(1400px) rotateY(var(--tilt)) rotateX(var(--rise)); }
+      .mountains,.hills,.foothills,.sunlight,.perspective { transition: transform .75s var(--ease); }
+      .browser-glass { animation: float 7s ease-in-out infinite; }
+      .solar-disc { animation: pulse-sun 9s ease-in-out infinite; }
+      .cloud { animation: wind 15s ease-in-out -4s infinite alternate; }
+      .cloud.high { animation-duration: 21s; animation-delay: -25s; }
+      .cloud.low { animation-duration: 13s; animation-delay: -7s; }
+      .airplane { animation: sail 5s ease-in-out infinite alternate; }
+      .flock { animation: drift 13s ease-in-out -3s infinite alternate; }
+      .twinkle { animation: twinkle 4.8s ease-in-out infinite; }
+      .twinkle.late { animation-delay: -2.6s; }
+      .chimney { animation: smoke 5.4s ease-out infinite; }
+      .flowers { animation: rustle 3s ease-in-out infinite alternate; }
+      .sky .picture-cloud { animation: breeze 11s ease-in-out infinite alternate; }
+      .sky .picture-birds { animation: soar 5s ease-in-out infinite alternate; }
+      .ripple, .reflections { animation: shimmer 4s ease-in-out infinite alternate; }
+      .sky .heart { transform-box: fill-box; transform-origin: center; animation: beat 6.64s ease-out infinite; }
+      .sky .plant { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 2.6s ease-in-out infinite alternate; }
+      .daylight:not(.drifting) .horizon .ambient, .playground:not(.playing) :is(.ambient,.browser-glass),
+      .walkthrough:not(.in-night) .twinkle, .walkthrough:not(.in-night) .streak { animation-play-state: paused; }
+      .streak { animation: streak 8.2s ease-out infinite; }
+      .switch::before { transition: transform .29s var(--ease); }
+      .switch button { transition: color .2s; }
+      .switch button[aria-pressed=true] svg { animation: chime .5s .21s ease; }
+      .links a::after, .links .source, .download, .faq summary::after, .feedback-link, .steps li::before { transition: transform .23s var(--ease), background-color .21s, color .21s; }
+      .links a svg, .small-link svg, .feedback-link svg { transition: transform .25s var(--ease); }
+      :is(.links a, .small-link, .feedback-link):is(:hover,:focus-visible) svg { transform: translate(3px,-3px); }
+      .download:is(:hover,:focus-visible) { transform: translateY(-3px); }
+      .download:is(:hover,:focus-visible) .arr { animation: drop .51s ease-out; }
+      .download:active, .feedback-link:active { transform: scale(.975); }
+      .rays { animation: glow-up .61s .53s var(--ease) backwards; }
+      .flourish { animation: brush .73s .17s var(--ease) backwards; }
+      .bar .mascot, .feedback.arrive .mascot { animation: hello .72s .15s ease-out; }
+      .wordmark:is(:hover,:focus-visible) .mascot, .feedback:hover .mascot { animation: hop .65s ease-out; }
+      .feed-name.arrive i { animation: hello .65s var(--lag,0ms) var(--ease); }
+      .feed-name i { transition: transform .24s var(--ease); }
+      .feed-name:hover i { transform: translateY(-4px) rotate(-8deg); }
+      .steps li.arrive, .feedback.arrive h2, .intro.arrive h2 { animation: lift .64s var(--lag,0ms) var(--ease) backwards; }
+      .intro.arrive .desk-pip { animation: desk-hello 1s .24s var(--ease) backwards; }
+      .intro.arrive .lock { transform-box: fill-box; transform-origin: center bottom; animation: hello .66s .55s ease-out; }
       .faq details[open] p { animation: lift .28s ease-out; }
-      .steps li.arrive, .intro.arrive, .feedback.arrive h2 { animation: lift .56s var(--delay, 0ms) ease-out backwards; }
-      .steps li:nth-child(2), .feed-name:nth-child(3) { --delay: 80ms; }
-      .steps li:nth-child(3), .feed-name:nth-child(4) { --delay: 160ms; }
-      .feed-name:nth-child(5) { --delay: 240ms; }
-      .feed-name:nth-child(6) { --delay: 320ms; }
-      @keyframes mark { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-      @keyframes hello { 0% { transform: scale(.88); } 37% { transform: translateY(-6px) rotate(-7deg); } 72% { transform: translateY(1px) rotate(4deg); } }
-      @keyframes hop { 33% { transform: translateY(-7px) rotate(8deg); } 66% { transform: translateY(0) scale(1.05,.95); } }
-      @keyframes drop { 45% { transform: translateY(4px); } 77% { transform: translateY(-1px); } }
-      @keyframes spin { from { transform: rotate(0); } to { transform: rotate(-360deg); } }
-      @keyframes lift { from { opacity: .45; transform: translateY(9px); } }
-      body.motion-paused :not(.ambient) { animation: none !important; transition: none !important; }
-      body.motion-paused .download:hover, body.motion-paused a svg { transform: none; }
+      .steps li:nth-child(2), .feed-name:nth-child(2) { --lag: 80ms; }
+      .steps li:nth-child(3), .feed-name:nth-child(3) { --lag: 160ms; }
+      .feed-name:nth-child(4) { --lag: 240ms; }
+      .feed-name:nth-child(5) { --lag: 320ms; }
+      @keyframes float { 0%,100% { transform: translateY(1px); } 50% { transform: translateY(-7px); } }
+      @keyframes pulse-sun { 50% { transform: scale(1.035); } }
+      @keyframes wind { from { transform: translateX(-36px); } to { transform: translateX(41px); } }
+      @keyframes sail { from { transform: translate(-5px,5px) rotate(-8deg); } to { transform: translate(7px,-6px) rotate(-16deg); } }
+      @keyframes glow-up { from { transform: scale(.25) rotate(-15deg); opacity:0; } }
+      @keyframes drift { from { transform: translate(-45px,6px); } to { transform: translate(43px,-15px); } }
+      @keyframes twinkle { 0%,100% { opacity:.22; } 42%,58% { opacity:1; } }
+      @keyframes smoke { 0% { transform: translate(-3px,5px); opacity:0; } 35% { opacity:.7; } 100% { transform: translate(14px,-19px); opacity:0; } }
+      @keyframes rustle { from { transform: translateX(-1.7px); } to { transform: translateX(1.5px); } }
+      @keyframes shimmer { from { transform: translateX(-6px); opacity:.48; } to { transform: translateX(6px); opacity:1; } }
+      @keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+      @keyframes breeze { from { transform: translateX(-10px); } to { transform: translateX(12px); } }
+      @keyframes soar { to { transform: translate(14px,-5px); } }
+      @keyframes beat { 0%,53%,67%,100% { transform:scale(1); } 58% { transform:scale(1.22); } 61% { transform:scale(.95); } 64% { transform:scale(1.1); } }
+      @keyframes streak { 0%,68% { transform:translate(58px,-39px); opacity:0; } 73% { opacity:.85; } 82%,100% { transform:translate(-136px,56px); opacity:0; } }
+      @keyframes brush { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+      @keyframes hello { 0% { transform:scale(.88); } 37% { transform:translateY(-7px) rotate(-7deg); } 72% { transform:translateY(1px) rotate(4deg); } }
+      @keyframes hop { 33% { transform:translateY(-8px) rotate(8deg); } 66% { transform:translateY(0) scale(1.05,.95); } }
+      @keyframes chime { 22% { transform:rotate(13deg); } 51% { transform:rotate(-13deg); } 77% { transform:rotate(6deg); } }
+      @keyframes lift { from { opacity:.83; transform:translateY(10px); } }
+      @keyframes drop { 45% { transform:translateY(4px); } 77% { transform:translateY(-1px); } }
+      @keyframes desk-hello { 0% { transform:translateX(24px); } 55% { transform:translate(-3px,-9px); } 83% { transform:translateY(2px); } }
+      .motion-paused :is(.flourish,.rays,.steps li,.faq p,.intro h2,.desk-pip,.feedback h2) { animation: none !important; }
+      .motion-paused *, .motion-paused *::before, .motion-paused *::after { animation-play-state: paused !important; transition: none !important; }
     }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { transition: none !important; animation: none !important; }
-      .download:hover { transform: none; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body id="top">
   <a href="#main" class="skip">Skip to content</a>
-  <header class="bar wrap">
-    <a href="#top" class="wordmark"><span class="mascot" aria-hidden="true"></span>Pip Desktop</a>
-    <nav class="links" aria-label="Main">
-      <a class="setup-nav" href="#setup">Setup video</a>
-      <a class="optional" href="#privacy">Privacy</a>
-      <a class="optional" href="#feedback">Feedback</a>
-      <a class="source" href="https://github.com/moneygoyal02/Pip-Desktop">GitHub <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
-    </nav>
-  </header>
-  <main id="main">
-    <section class="hero wrap" aria-labelledby="heading">
+  <main>
+  <div class="daylight" id="landscape">
+      <div class="horizon" aria-hidden="true">
+        <div class="sunlight"><div class="solar-disc ambient"></div></div>
+        <svg class="high-air" viewBox="0 0 1600 425" preserveAspectRatio="xMidYMin slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <path id="cumulus" d="M0 50c11-4 22-5 38-6 9-17 23-20 43-18C94 4 116-1 144 4q18 2 29 19c21-6 40 3 49 15 20-1 47 6 50 13-75 10-161 10-254 5Q-5 55 0 50Z"/>
+            <path id="swallow" d="M0 11Q6 4 17 13 21 2 36 1Q22 4 19 19 11 10 0 11Z"/>
+            <path id="shine" d="M0-13C1-4 3-2 11 0 3 1 2 3 0 13-2 4-4 2-11 0-3-1-2-4 0-13Z"/>
+          </defs>
+          <g fill="#fffef2">
+            <g class="cloud ambient"><use href="#cumulus" transform="translate(943 80) scale(.57)" opacity=".79"/></g>
+            <g class="cloud high ambient"><use href="#cumulus" transform="translate(1373 137) scale(1.07)"/></g>
+            <g class="cloud low ambient"><use href="#cumulus" transform="translate(1110 170) scale(.63)" opacity=".86"/></g>
+            <g class="cloud high ambient"><use href="#cumulus" transform="translate(521 27) scale(.51)" opacity=".62"/></g>
+            <g class="cloud low ambient"><use href="#cumulus" transform="translate(-113 90) scale(.61)"/></g>
+            <use class="twinkle ambient" href="#shine" transform="translate(1099 111) scale(.6)"/>
+            <use class="twinkle late ambient" href="#shine" transform="translate(1502 121) scale(.78)"/>
+            <use class="twinkle late ambient" href="#shine" transform="translate(790 77) scale(.49)"/>
+            <use class="twinkle ambient" href="#shine" transform="translate(668 183) scale(.95)"/>
+          </g>
+          <g class="flock ambient" fill="#23584e" stroke="#23584e" stroke-width="1.4" stroke-linejoin="round">
+            <use href="#swallow" transform="translate(824 154) rotate(-5) scale(1.13)"/>
+            <use href="#swallow" transform="translate(868 135) scale(.75)"/>
+            <use href="#swallow" transform="translate(789 150) rotate(6) scale(.56)"/>
+          </g>
+          <path class="paper-trail" d="M1378 327C1469 352 1552 302 1514 266C1475 229 1458 279 1485 289C1506 299 1536 275 1541 243" fill="none" stroke="#367361" opacity=".60" stroke-width="2.3" stroke-dasharray="3 10" stroke-linecap="round"/>
+          <g transform="translate(1545 226)">
+            <g class="airplane ambient" stroke="#954724" stroke-width="1.65" stroke-linejoin="round">
+              <path d="M-25-3 24-16 1 18-5 4Z" fill="#ffb05b"/>
+              <path d="M-25-3 24-16-7 4Z" fill="#fff7d7"/>
+              <path d="M-6 4 24-16-1 8-9 15Z" fill="#f98949"/>
+            </g>
+          </g>
+        </svg>
+        <div class="hill-layers">
+          <svg class="valley" viewBox="0 0 1600 500" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+                <stop stop-color="#efa283"/><stop offset="1" stop-color="#ffe6ae"/>
+              </linearGradient>
+              <linearGradient id="greenhill" x1="0" y1="0" x2=".3" y2="1">
+                <stop stop-color="#70c7a8"/><stop offset="1" stop-color="#328c78"/>
+              </linearGradient>
+              <linearGradient id="river" x1="0" y1="0" x2="0" y2="1">
+                <stop stop-color="#fff1ba"/><stop offset=".33" stop-color="#b5ebd2"/><stop offset="1" stop-color="#72c5bd"/>
+              </linearGradient>
+              <linearGradient id="lawn" x1=".2" y1=".1" x2=".5" y2=".98">
+                <stop stop-color="#bcd984"/><stop offset="1" stop-color="#55b587"/>
+              </linearGradient>
+              <g id="fir">
+                <path fill="currentColor" d="M-2 0v-13l-20 2 9-19-6 3 12-28-7 5 9-23-4 2L0-100 10-70l-4-1 9 22-6-2 10 24-6-2 10 19-21-3V0Z"/>
+                <path d="M0-93 0-13-17-12l10-17 7-2-15 2 11-21 4-4-10 3 8-20-4 1Z" fill="#ffe6a8" opacity=".085"/>
+              </g>
+              <g id="thicket">
+                <use href="#fir" transform="translate(0 0) scale(.57)"/>
+                <use href="#fir" transform="translate(19 3) scale(.9)"/>
+                <use href="#fir" transform="translate(36 0) scale(.61)"/>
+                <use href="#fir" transform="translate(54 2) scale(1.12)"/>
+                <use href="#fir" transform="translate(78 0) scale(.85)"/>
+                <use href="#fir" transform="translate(94 4) scale(.6)"/>
+                <use href="#fir" transform="translate(110 3) scale(.82)"/>
+              </g>
+              <g id="bloom">
+                <path d="M0 0Q-5-10-1-25M-2-8q8-10 14-8-2 8-14 8M-2-10q-12-1-13-8 6-2 13 8" fill="#2d8461" stroke="#2d8461" stroke-width="1.5"/>
+                <g fill="currentColor" transform="translate(0 -26)">
+                  <circle cy="-4.5" r="4"/><circle cx="4.5" cy="-1.5" r="4"/><circle cx="3" cy="3.5" r="4"/>
+                  <circle cx="-3" cy="3.5" r="4"/><circle cx="-4.5" cy="-1.5" r="4"/><circle r="3.2" fill="#ffaf3e"/>
+                </g>
+              </g>
+              <g id="grass" stroke="currentColor" stroke-width="3.7" stroke-linecap="round" fill="none">
+                <path d="M0 0q-1-7-9-10M2 0q2-14 6-17M7-1l10-6"/>
+              </g>
+              <g id="gold-cross"><path d="M0-10Q0 0 10 0 0 0 0 10 0 0-10 0 0 0 0-10Z" fill="#fff9ca"/></g>
+            </defs>
+            <g class="mountains">
+              <path fill="#f4c49c" d="M-50 293 42 328 105 332 268 372 445 360 510 356 566 368 725 297 786 315 926 196 1001 215 1181 99 1246 137 1318 108 1360 128 1496 29 1584 104 1660 55V502H-50Z"/>
+              <path fill="url(#mist)" d="M-50 306 79 353 168 356 240 342 433 387 544 359 693 309 751 328 889 245 938 249 1064 177 1190 238 1314 165 1350 187 1504 68 1543 102 1597 76 1660 121V502H-50Z"/>
+              <path d="M1430 124l74-56 39 34 54-26 32 22-36-9-49 27-40-33-13 19-8-5-15 15-11-1ZM1128 132l53-33 65 38-51-17-14 7-9-14Z" fill="#fff1d3"/>
+              <path fill="#e99570" opacity=".57" d="M1504 82l80 71-46-14-61 14-93 94-86 9 125-119 54-29Z"/>
+              <path d="M-40 279 60 343 144 347 261 374 406 377 565 353 645 371 787 302 889 304 934 268 1080 265 1247 187 1303 213 1464 134 1555 177 1650 98V508H-40Z" fill="#a5cda1"/>
+            </g>
+            <g class="hills">
+              <path fill="url(#greenhill)" d="M-50 285Q89 344 147 351t229 71Q669 368 788 344t197-43q250-73 303-57 93-11 155-44t207-65V550H-50Z"/>
+              <path fill="#3b9984" d="M587 389q192-43 345-53 226-1 433-88l89-20q72-43 177-70l40 328H490Z"/>
+              <path fill="#297769" d="M979 348q122-5 245-42 104-30 204-35 65-28 206-67l35 182H973Z"/>
+              <path d="M530 385Q727 347 934 347H1606V503H510Z" fill="url(#river)"/>
+              <path d="M995 354h125m-94 11h184m-258 10h76m118 6h140m-348 10h232m-55 9h82m-315 4h88m-161 13h258m-170 13h75m57 9h130" stroke="#fff7c9" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".89" class="ambient reflections"/>
+              <g color="#26776b">
+                <use href="#thicket" transform="translate(1391 294) scale(.48)"/>
+                <use href="#thicket" transform="translate(1436 280) scale(.68)"/>
+                <use href="#thicket" transform="translate(1502 258) scale(1.05)"/>
+                <use href="#thicket" transform="translate(1566 236) scale(.89)"/>
+              </g>
+              <path d="M1600 225Q1530 250 1400 282q-55 15-140 54-58 13-142 16-30 11 119 10l212 4 192-45V224Z" fill="#27796b"/>
+              <path d="M1650 261Q1493 264 1341 351L1235 379Q1376 394 1650 366Z" fill="#145c56"/>
+              <path d="M-55 292Q121 363 265 374 482 352 783 370q150 8 181 18 20 11-238 26L0 457Z" fill="#509f78"/>
+              <path d="M-60 354C340 322 715 383 886 403Q660 406 650 475H-10Z" fill="#378b6b"/>
+              <g color="#24775e"><use href="#thicket" transform="translate(0 364) scale(.87)"/><use href="#thicket" transform="translate(60 373) scale(.4)"/></g>
+              <path d="M-45 374Q105 324 324 380Q705 385 761 425Q821 436 1022 442L811 500H-45Z" fill="url(#lawn)"/>
+            </g>
+            <g class="foothills">
+              <path fill="#5cac73" d="M-45 335C128 342 127 382 347 412Q563 443 879 425Q620 482 443 487L-45 510Z"/>
+              <path fill="#1f6754" d="M1625 251q-206 94-330 145-53 17-219 28l-117 14q355 30 694 15Z"/>
+              <g color="#1a6252">
+                <use href="#thicket" transform="translate(1289 405) scale(.67)"/>
+                <use href="#thicket" transform="translate(1353 380) scale(.96)"/>
+                <use href="#thicket" transform="translate(1459 355) scale(1.17)"/>
+                <use href="#fir" transform="translate(1566 332) scale(1.81)"/>
+              </g>
+              <path fill="#9ace7d" d="M1670 348q-191-23-277 11-140 55-242 70l-180 30 180 24 513 15Z"/>
+              <g transform="translate(1401 331)">
+                <g class="ambient chimney" fill="#fffbde" opacity=".6">
+                  <ellipse cx="6" cy="-46" rx="4" ry="5"/><ellipse cx="10" cy="-57" rx="6" ry="5"/><ellipse cx="19" cy="-65" rx="6" ry="4"/>
+                </g>
+                <rect x="2" y="-37" width="8" height="25" rx="1" fill="#8b483c"/>
+                <path fill="#fac483" d="M-33 8-11-18 39 6v21h-72Z"/>
+                <path fill="#ffefbd" d="M-34 8-14-19 6 8v20h-40Z"/>
+                <path d="M-41 10-14-24H21L46 9H5L-14-15-33 10Z" fill="#d45f3b"/>
+                <path d="M-40 9-14-23 9 9" stroke="#8b483c" stroke-width="4" stroke-linejoin="round" fill="none"/>
+                <path fill="#8e5138" d="M-19 28V11h10v17ZM14 11h8v9h-8ZM29 11h7v9h-7Z"/>
+                <circle cx="-14" cy="3" r="4.5" fill="#ed9b4f"/>
+              </g>
+              <path d="M1190 445q30-12 125-26 65-12 21-20-23-2-35-5-47-10 84-35-102 24-66 29 31 5 63 7 53 15-77 41Z" fill="#f5df8d"/>
+              <path d="M1655 347C1486 348 1497 401 1292 435Q1020 460 897 444C663 448 406 435 175 397L-55 363V547H1655Z" fill="#338465"/>
+              <g color="#16594c">
+                <use href="#fir" transform="translate(14 398) scale(1.71)"/><use href="#fir" transform="translate(55 410) scale(1.22)"/>
+                <use href="#thicket" transform="translate(85 416) scale(.65)"/>
+                <use href="#thicket" transform="translate(1460 421) scale(1.09)"/><use href="#fir" transform="translate(1551 395) scale(1.98)"/>
+                <use href="#fir" transform="translate(1598 385) scale(2.55)"/>
+              </g>
+              <path d="M-40 350Q92 396 228 406T510 468Q855 445 981 460Q1461 428 1660 315V530H-45Z" fill="#155a4f"/>
+              <path d="M-20 359Q73 360 223 415q135 31 307 35-230 6-550-1Z" fill="#236e58"/>
+              <path d="M-40 393Q111 353 310 419q441 74 755 23 146-24 260-22 94 0 354-82V550H-40Z" fill="url(#lawn)"/>
+              <path d="M-45 388Q13 382 44 405q24-13 55 7 26-2 39 17 170-5 238 58H-45ZM1650 373q-45-29-110-2-52-6-78 30-28-11-65 13-70 4-138 73h375Z" fill="#166454"/>
+              <g color="#388257">
+                <use href="#grass" x="195" y="416"/><use href="#grass" x="274" y="432"/><use href="#grass" x="1173" y="450"/>
+                <use href="#grass" x="488" y="465"/><use href="#grass" x="1454" y="397"/>
+              </g>
+              <g class="ambient flowers" color="#fffce6">
+                <use href="#bloom" transform="translate(163 428) rotate(-10) scale(1.04)"/>
+                <use href="#bloom" transform="translate(245 437) rotate(17) scale(.79)"/>
+                <use href="#bloom" transform="translate(1321 442) rotate(10) scale(.91)"/>
+                <use href="#bloom" transform="translate(1445 424) rotate(-15) scale(1.15)"/>
+              </g>
+              <g color="#ffc45f">
+                <use href="#bloom" transform="translate(185 434) scale(.79)"/>
+                <use href="#bloom" transform="translate(1299 442) rotate(-10) scale(.74)"/>
+                <use href="#bloom" transform="translate(1374 430) rotate(-3) scale(1.1)"/>
+                <use href="#bloom" transform="translate(1420 431) rotate(-15) scale(.78)"/>
+              </g>
+              <use href="#gold-cross" transform="translate(86 386)"/><use href="#gold-cross" class="ambient twinkle" transform="translate(1204 389) scale(.68)"/>
+              <use href="#gold-cross" class="ambient twinkle late" transform="translate(1556 347) scale(.83)"/>
+            </g>
+            <path fill="#fffcf5" d="M0 418C217 435 395 491 725 474S1297 447 1600 406V520H0Z"/>
+          </svg>
+        </div>
+      </div>
+    <header class="bar wrap">
+      <a href="#top" class="wordmark"><span class="mascot" aria-hidden="true"></span>Pip Desktop</a>
+      <nav class="links" aria-label="Main">
+        <a class="setup-nav" href="#setup">Setup guide</a>
+        <a class="optional" href="#privacy">Privacy &amp; FAQ</a>
+        <a class="optional" href="#feedback">Feedback</a>
+        <a class="source" href="https://github.com/moneygoyal02/Pip-Desktop">GitHub <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+      </nav>
+    </header>
+    <section class="hero wrap" id="main" aria-labelledby="heading">
       <div class="pitch">
-        <p class="eyebrow">Free · Open source · Preview</p>
-        <h1 id="heading">A little less<br><em>scrolling.<svg viewBox="0 0 370 15" aria-hidden="true" preserveAspectRatio="none"><path d="M2 11Q183-8 368 9L368 14Q197 6 2 15Z" fill="#d1eb78"/></svg></em></h1>
-        <p class="lede">Set a time limit for social feeds in <strong>Brave or Chrome</strong>. When time’s up, Pip walks across your tab bar to remind you. No extension needed.</p>
+        <p class="eyebrow"><svg viewBox="0 0 32 28" width="23" height="20" aria-hidden="true" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M16 25Q16 14 8 11M16 23Q16 11 25 8" fill="none"/>
+            <path fill="#8bce8c" d="M14 18C6 20 2 15 2 7c9-1 13 4 12 11Z"/>
+            <path fill="#d5ea81" d="M17 15C15 6 21 2 30 2c-1 8-4 14-13 13Z"/>
+          </svg>Free <span>·</span> Open source <span>·</span> No extension</p>
+        <h1 id="heading">Scroll less.<br><em>Live <span>more.<svg class="flourish" viewBox="0 0 300 23" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M3 19C71 0 205-4 295 12C304 14 300 19 291 18C182 10 122 11 5 23C-1 24-2 20 3 19Z" fill="#ffb965"/>
+            </svg><svg class="rays" viewBox="0 0 54 49" aria-hidden="true" fill="none" stroke="#f3a047" stroke-width="5.4" stroke-linecap="round">
+              <path d="M5 24 10 6M20 30 38 13M27 42 48 38"/>
+            </svg></span></em></h1>
+        <p class="lede">Set a limit for social feeds in <strong>Brave or Chrome</strong>. When it’s time for a break, Pip walks across your tab bar to give you a nudge.</p>
         <div class="actions" id="download">
           <a class="download" href="https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1.msi" aria-label="Download Windows preview, 64-bit MSI for Windows 10 or 11" aria-describedby="signing">
             <svg class="platform" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M0 3.2 9.9 2v9H0Zm11.6-1.4L24 0v11H11.6ZM0 12.8h9.9V22L0 20.8Zm11.6 0H24V24l-12.4-1.8Z"/></svg>
@@ -306,216 +621,229 @@
             <svg class="arr" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3v15m-6-6 6 6 6-6"/></svg>
           </a>
         </div>
-        <p class="disclosure" id="signing">Windows is unsigned. The Mac app isn’t notarized.</p>
+        <p class="disclosure" id="signing">Preview: Windows unsigned · Mac not notarized.</p>
         <p class="reference">
           <a href="https://github.com/moneygoyal02/Pip-Desktop/releases/tag/v0.4.5-preview.1">v0.4.5-preview.1</a>
           <a href="https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1-SHA256.txt">Checksums</a>
           <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/SECURITY.md#code-signing-policy">Code signing policy</a>
         </p>
       </div>
-      <figure class="playground" id="sample" aria-label="Try an illustrated example">
-        <svg class="sky" viewBox="0 0 700 472" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration of Pip walking along a browser tab above a photo of mountains at sunrise">
-          <defs>
-            <linearGradient id="day" x1="0" x2="0" y1="0" y2="1">
-              <stop stop-color="#b0e5df"/>
-              <stop offset="1" stop-color="#fff0b4"/>
-            </linearGradient>
-            <linearGradient id="dawn" x1="0" x2="0" y1="0" y2="1">
-              <stop stop-color="#ffd1b0"/>
-              <stop offset="1" stop-color="#fff1bf"/>
-            </linearGradient>
-            <clipPath id="display"><rect x="40" y="77" width="620" height="322" rx="20"/></clipPath>
-            <clipPath id="post"><rect x="72" y="202" width="556" height="174" rx="15"/></clipPath>
-            <path id="cloud" d="M0 21Q2 16 17 15Q22 4 38 7Q54-9 71 8Q89 6 96 16Q115 16 116 22Q72 30 0 21Z"/>
-            <path id="glint" d="M0-12 3-3 10 0 3 3 0 12-3 3-10 0-3-3Z"/>
-            <path id="pine" d="M0 0-11 36-8 35-15 52H15L8 35 11 36Z"/>
-            <path id="tab" d="M0 0V-31Q0-44 13-44H186Q199-44 199-31V0Z"/>
-            <g id="x" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linecap="round">
-              <path d="m-4-4 8 8m0-8-8 8"/>
-            </g>
-          </defs>
-          <rect width="700" height="472" fill="url(#day)"/>
-          <circle class="ambient halo" cx="579" cy="91" r="73" fill="#fff4b3" opacity=".35"/>
-          <circle cx="579" cy="91" r="64" fill="#fff2a9"/>
-          <g fill="#fffdf4">
-            <g class="ambient cloud"><use href="#cloud" transform="translate(22 22) scale(.96)"/></g>
-            <g class="ambient cloud far"><use href="#cloud" transform="translate(589 37) scale(.82)"/></g>
-            <g class="ambient cloud near"><use href="#cloud" transform="translate(401 30) scale(.49)"/></g>
-            <use class="ambient twinkle" href="#glint" transform="translate(177 51) scale(.8)"/>
-            <use class="ambient twinkle late" href="#glint" transform="translate(485 26) scale(.59)"/>
-            <use class="ambient twinkle late" href="#glint" transform="translate(19 255) scale(.7)"/>
-            <use class="ambient twinkle" href="#glint" transform="translate(679 199) scale(.8)"/>
-          </g>
-          <path class="ambient flock" d="M344 49q8-8 16 3 0-11 13-13m-47 18q5-5 10 2 1-8 9-8" stroke="#23625a" stroke-linecap="round" stroke-width="2.7" fill="none"/>
-          <path d="M0 180q145 22 255 157Q455 256 700 248V472H0Z" fill="#84ceb0"/>
-          <path d="M0 263Q182 273 341 374Q522 267 700 287V472H0Z" fill="#4daa89"/>
-          <path d="M0 365q234 63 403 34Q595 373 700 317V472H0Z" fill="#24846d"/>
-          <path d="M0 377Q155 438 343 432T700 381V472H0Z" fill="#176655"/>
-          <path d="M0 390Q118 390 326 461Q657 432 700 409V472H0Z" fill="#b2df88"/>
-          <path d="M0 408Q114 415 263 465Q508 415 700 440V472H0Z" fill="#d8ed89"/>
-          <g fill="none" stroke="#287c58" stroke-width="3.3" stroke-linecap="round">
-            <path d="m67 441 6 8 3-14m11 15 4-6m511-5 5 11 7-14m-388 23 5-9"/>
-          </g>
-          <use href="#glint" transform="translate(29 369) scale(.82)" fill="#fffcec"/>
-          <use href="#glint" transform="translate(663 422) scale(.74)" fill="#fffcec"/>
+      <figure class="playground" id="sample" aria-label="Interactive preview of both modes">
+        <div class="perspective">
+          <button type="button" class="browser-glass" id="illustration" aria-label="Toggle movement in the illustrated demo" aria-describedby="demo-status" disabled>
+            <svg class="sky" viewBox="23 40 654 378" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated example of Pip giving a reminder or closing a sample tab">
+              <defs>
+                <linearGradient id="dawn" x1="0" x2="0" y1="0" y2="1">
+                  <stop stop-color="#ffd1b0"/>
+                  <stop offset="1" stop-color="#fff1bf"/>
+                </linearGradient>
+                <clipPath id="display"><rect x="40" y="77" width="620" height="322" rx="20"/></clipPath>
+                <clipPath id="post"><rect x="72" y="202" width="556" height="174" rx="15"/></clipPath>
+                <path id="cloud" d="M0 21Q2 16 17 15Q22 4 38 7Q54-9 71 8Q89 6 96 16Q115 16 116 22Q72 30 0 21Z"/>
+                <path id="glint" d="M0-12 3-3 10 0 3 3 0 12-3 3-10 0-3-3Z"/>
+                <path id="pine" d="M0 0-11 36-8 35-15 52H15L8 35 11 36Z"/>
+                <path id="tab" d="M0 0V-31Q0-44 13-44H186Q199-44 199-31V0Z"/>
+                <g id="x" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linecap="round">
+                  <path d="m-4-4 8 8m0-8-8 8"/>
+                </g>
+              </defs>
+              <!-- This painted browser is only a demo. It has no connection to a real tab. -->
+              <rect x="29" y="66" width="642" height="344" rx="29" fill="#fffef4" fill-opacity=".56" stroke="#fffdf6" stroke-opacity=".96" stroke-width="1.7"/>
+              <g clip-path="url(#display)">
+                <rect x="40" y="77" width="620" height="322" fill="#fffdf6"/>
+                <rect x="40" y="77" width="620" height="57" fill="#103c38"/>
+                <circle cx="64" cy="110" r="6.2" fill="#ff8a67"/>
+                <circle cx="83" cy="110" r="6.2" fill="#ffd575"/>
+                <circle cx="102" cy="110" r="6.2" fill="#91e0a1"/>
+                <g id="feed-tab" transform="translate(124 134)" fill="#103c38">
+                  <use href="#tab" fill="#fffdf6"/>
+                  <rect x="13" y="-31" width="21" height="21" rx="5.8" fill="#f04c6b"/>
+                  <g stroke="#fff" stroke-width="1.7" fill="none">
+                    <rect x="17" y="-27" width="13" height="13" rx="3.9"/>
+                    <circle cx="23.5" cy="-20.5" r="3.2"/>
+                  </g>
+                  <text x="42" y="-14" font-size="16.5" font-weight="600">Instagram</text>
+                  <circle id="tap" cx="179" cy="-20" r="14" fill="#ffdd86" opacity="0"/>
+                  <use href="#x" x="179" y="-20" color="#123b39"/>
+                </g>
+                <g id="notes-tab" transform="translate(329 134)" fill="#fffdf6" color="#fffdf6">
+                  <use id="notes-bg" href="#tab" fill="#345b54"/>
+                  <rect x="13" y="-31" width="18" height="21" rx="3.5" fill="#5697de"/>
+                  <path d="M17-24h10m-10 4h10m-10 4h6" stroke="white" stroke-width="1.6"/>
+                  <text x="41" y="-14" font-size="17" font-weight="600">Project notes</text>
+                  <use href="#x" x="179" y="-20"/>
+                </g>
+                <path id="new-tab" d="M547 114h14m-7-7v14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M41 181H660" stroke="#c4d8cd"/>
+                <rect x="141" y="143" width="478" height="29" rx="15" fill="#edf2e9"/>
+                <g stroke="#143e38" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" fill="none">
+                  <path d="M75 157H59m7-7-7 7 7 7"/>
+                  <path d="M88 157h15m-7-7 7 7-7 7" opacity=".4"/>
+                  <path d="M128 152a7 7 0 1 0 1 8m-6-7h6v-6"/>
+                </g>
+                <g fill="#45685f"><circle cx="641" cy="151" r="2"/><circle cx="641" cy="157" r="2"/><circle cx="641" cy="163" r="2"/></g>
+                <g stroke="#527368" fill="none" stroke-width="2"><path d="M158 157v-3a4 4 0 0 1 8 0v3"/><rect x="157" y="157" width="10" height="7" rx="1.7" fill="#527368"/></g>
+                <text id="address" x="177" y="163" font-size="16" fill="#264e48" font-weight="500">instagram.com</text>
 
-          <!-- This painted browser is only a demo. It has no connection to a real tab. -->
-          <rect x="40" y="88" width="620" height="322" rx="20" fill="#0e3c34" opacity=".20"/>
-          <g clip-path="url(#display)">
-            <rect x="40" y="77" width="620" height="322" fill="#fffdf6"/>
-            <rect x="40" y="77" width="620" height="57" fill="#103c38"/>
-            <circle cx="64" cy="110" r="6.2" fill="#ff8a67"/>
-            <circle cx="83" cy="110" r="6.2" fill="#ffd575"/>
-            <circle cx="102" cy="110" r="6.2" fill="#91e0a1"/>
-            <g id="feed-tab" transform="translate(124 134)" fill="#103c38">
-              <use href="#tab" fill="#fffdf6"/>
-              <rect x="13" y="-31" width="21" height="21" rx="5.8" fill="#f04c6b"/>
-              <g stroke="#fff" stroke-width="1.7" fill="none">
-                <rect x="17" y="-27" width="13" height="13" rx="3.9"/>
-                <circle cx="23.5" cy="-20.5" r="3.2"/>
-              </g>
-              <text x="42" y="-14" font-size="17" font-weight="600">Instagram</text>
-              <circle id="tap" cx="179" cy="-20" r="14" fill="#ffdd86" opacity="0"/>
-              <use href="#x" x="179" y="-20" color="#123b39"/>
-            </g>
-            <g id="notes-tab" transform="translate(329 134)" fill="#fffdf6" color="#fffdf6">
-              <use id="notes-bg" href="#tab" fill="#345b54"/>
-              <rect x="13" y="-31" width="18" height="21" rx="3.5" fill="#5697de"/>
-              <path d="M17-24h10m-10 4h10m-10 4h6" stroke="white" stroke-width="1.6"/>
-              <text x="41" y="-14" font-size="17" font-weight="600">Project notes</text>
-              <use href="#x" x="179" y="-20"/>
-            </g>
-            <path id="new-tab" d="M547 114h14m-7-7v14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M41 181H660" stroke="#c4d8cd"/>
-            <rect x="141" y="143" width="478" height="29" rx="15" fill="#edf2e9"/>
-            <g stroke="#143e38" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" fill="none">
-              <path d="M75 157H59m7-7-7 7 7 7"/>
-              <path d="M88 157h15m-7-7 7 7-7 7" opacity=".4"/>
-              <path d="M128 152a7 7 0 1 0 1 8m-6-7h6v-6"/>
-            </g>
-            <g fill="#45685f"><circle cx="641" cy="151" r="2"/><circle cx="641" cy="157" r="2"/><circle cx="641" cy="163" r="2"/></g>
-            <g stroke="#527368" fill="none" stroke-width="2"><path d="M158 157v-3a4 4 0 0 1 8 0v3"/><rect x="157" y="157" width="10" height="7" rx="1.7" fill="#527368"/></g>
-            <text id="address" x="177" y="163" font-size="16" fill="#264e48" font-weight="500">instagram.com</text>
-
-            <g id="feed-page">
-              <g clip-path="url(#post)">
-                <rect x="72" y="202" width="556" height="174" fill="#fff"/>
-                <svg x="72" y="202" width="304" height="174" viewBox="0 0 304 174">
-                  <rect width="304" height="174" fill="url(#dawn)"/>
-                  <circle cx="205" cy="55" r="35" fill="#fff5b7"/>
-                  <g fill="#fff7df"><use href="#cloud" transform="translate(25 14) scale(.38)"/><use href="#cloud" transform="translate(252 32) scale(.29)"/></g>
-                  <path d="M129 33q5-4 9 2 2-8 8-6m-1-3q4-4 7 2 2-7 8-5" stroke="#84433d" stroke-width="1.7" stroke-linecap="round" fill="none"/>
-                  <path fill="#ef9274" d="M0 151 170 53 191 67 241 45 250 50 276 40 304 68V140H0Z"/>
-                  <path fill="#db6b4e" d="M0 92 82 29 150 90 202 105 273 70 304 77V133H0Z"/>
-                  <path fill="#fff7de" d="M47 56 82 29 109 53 88 44 80 52 73 48 66 56 61 52Z"/>
-                  <path fill="#449d84" d="M0 51 35 68 66 60 119 92 155 85 185 60 193 65 202 58 230 76 272 60 304 70V129H0Z"/>
-                  <path fill="#267c68" d="M0 87Q44 80 146 111Q220 79 304 91V147H0Z"/>
-                  <path fill="#99dfcd" d="M0 103H304V174H0Z"/>
-                  <path class="ambient ripple" d="M199 109h31m-45 8h56m-37 7h29m-65 9h54m-35 8h63m-45 8h23" stroke="#fff5b0" stroke-linecap="round" stroke-width="2.7"/>
-                  <g fill="#11574c"><use href="#pine" transform="translate(41 45) scale(1.64)"/><use href="#pine" transform="translate(18 76)"/><use href="#pine" transform="translate(88 79) scale(.97)"/><use href="#pine" transform="translate(66 69) scale(1.1)"/><use href="#pine" transform="translate(111 94) scale(.72)"/><use href="#pine" transform="translate(282 72) scale(1.07)"/><use href="#pine" transform="translate(298 57) scale(1.32)"/><use href="#pine" transform="translate(262 95) scale(.61)"/></g>
-                  <path fill="#104e46" d="M0 98Q60 107 111 127Q206 135 106 144L0 155ZM304 111Q253 126 236 127Q250 132 304 134Z"/>
-                  <path fill="#103b38" d="M0 126Q101 128 185 153Q235 160 304 134V175H0Z"/>
-                </svg>
-                <circle cx="404" cy="229" r="17" fill="#a8dbcb"/>
-                <circle cx="408" cy="224" r="6" fill="#fff4b8"/>
-                <path d="M390 235 400 225 409 234 414 228 419 235Z" fill="#1c8268"/>
-                <text x="429" y="235" font-weight="700" font-size="16">weekend.trails</text>
-                <text x="590" y="232" font-size="14">•••</text>
-                <path d="M393 255H612" stroke="#d9e5da"/>
-                <text x="393" y="286" font-size="18" font-weight="500">Sunrise at the lake.</text>
-                <text x="393" y="310" font-size="15.5" fill="#14775d">#weekend  #slowdays</text>
-                <path class="ambient heart" fill="#f6544e" d="M405 344c-9-11-20 2 0 14 20-12 9-25 0-14Z"/>
-                <g stroke="#103c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
-                  <path d="M428 356l2-5a8 8 0 1 1 4 5l-6 1ZM457 341h19l-7 17-4-10-8-7Zm9 7 9-7M595 341h13v17l-6-5-7 5Z"/>
+                <g id="feed-page">
+                  <g clip-path="url(#post)">
+                    <rect x="72" y="202" width="556" height="174" fill="#fff"/>
+                    <svg x="72" y="202" width="304" height="174" viewBox="0 0 304 174">
+                      <rect width="304" height="174" fill="url(#dawn)"/>
+                      <circle cx="205" cy="55" r="35" fill="#fff5b7"/>
+                      <g class="ambient picture-cloud" fill="#fff7df"><use href="#cloud" transform="translate(25 14) scale(.38)"/><use href="#cloud" transform="translate(252 32) scale(.29)"/></g>
+                      <path class="ambient picture-birds" d="M129 33q5-4 9 2 2-8 8-6m-1-3q4-4 7 2 2-7 8-5" stroke="#84433d" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+                      <path fill="#ef9274" d="M0 151 170 53 191 67 241 45 250 50 276 40 304 68V140H0Z"/>
+                      <path fill="#db6b4e" d="M0 92 82 29 150 90 202 105 273 70 304 77V133H0Z"/>
+                      <path fill="#fff7de" d="M47 56 82 29 109 53 88 44 80 52 73 48 66 56 61 52Z"/>
+                      <path fill="#449d84" d="M0 51 35 68 66 60 119 92 155 85 185 60 193 65 202 58 230 76 272 60 304 70V129H0Z"/>
+                      <path fill="#267c68" d="M0 87Q44 80 146 111Q220 79 304 91V147H0Z"/>
+                      <path fill="#99dfcd" d="M0 103H304V174H0Z"/>
+                      <path class="ambient ripple" d="M199 109h31m-45 8h56m-37 7h29m-65 9h54m-35 8h63m-45 8h23" stroke="#fff5b0" stroke-linecap="round" stroke-width="2.7"/>
+                      <g fill="#11574c"><use href="#pine" transform="translate(41 45) scale(1.64)"/><use href="#pine" transform="translate(18 76)"/><use href="#pine" transform="translate(88 79) scale(.97)"/><use href="#pine" transform="translate(66 69) scale(1.1)"/><use href="#pine" transform="translate(111 94) scale(.72)"/><use href="#pine" transform="translate(282 72) scale(1.07)"/><use href="#pine" transform="translate(298 57) scale(1.32)"/><use href="#pine" transform="translate(262 95) scale(.61)"/></g>
+                      <path fill="#104e46" d="M0 98Q60 107 111 127Q206 135 106 144L0 155ZM304 111Q253 126 236 127Q250 132 304 134Z"/>
+                      <path fill="#103b38" d="M0 126Q101 128 185 153Q235 160 304 134V175H0Z"/>
+                    </svg>
+                    <circle cx="404" cy="229" r="17" fill="#a8dbcb"/>
+                    <circle cx="408" cy="224" r="6" fill="#fff4b8"/>
+                    <path d="M390 235 400 225 409 234 414 228 419 235Z" fill="#1c8268"/>
+                    <text x="429" y="235" font-weight="700" font-size="16">weekend.trails</text>
+                    <text x="590" y="232" font-size="14">•••</text>
+                    <path d="M393 255H612" stroke="#d9e5da"/>
+                    <text x="393" y="286" font-size="18" font-weight="500">Sunrise at the lake.</text>
+                    <text x="393" y="310" font-size="15.5" fill="#14775d">#weekend  #slowdays</text>
+                    <path class="ambient heart" fill="#f6544e" d="M405 344c-9-11-20 2 0 14 20-12 9-25 0-14Z"/>
+                    <g stroke="#103c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                      <path d="M428 356l2-5a8 8 0 1 1 4 5l-6 1ZM457 341h19l-7 17-4-10-8-7Zm9 7 9-7M595 341h13v17l-6-5-7 5Z"/>
+                    </g>
+                  </g>
+                  <rect x="72" y="202" width="556" height="174" rx="15" fill="none" stroke="#cadaCF"/>
+                </g>
+                <g id="notes-page" visibility="hidden">
+                  <text x="111" y="245" font-size="33" font-weight="800">Project notes</text>
+                  <rect x="113" y="268" width="17" height="17" rx="4" fill="#148364"/>
+                  <path d="m117 276 4 4 6-8" stroke="white" stroke-width="2.4" fill="none"/>
+                  <g font-size="19" fill="#4d7267">
+                    <text x="144" y="283">Choose a topic</text>
+                    <text x="144" y="322" font-weight="700" fill="#0e3c34">Finish the first draft</text>
+                    <text x="144" y="361">Send it for review</text>
+                  </g>
+                  <g fill="none" stroke-width="1.6" stroke="#7fa69b">
+                    <rect x="113" y="307" width="17" height="17" rx="4"/>
+                    <rect x="113" y="346" width="17" height="17" rx="4"/>
+                  </g>
+                  <ellipse cx="520" cy="364" rx="88" ry="9" fill="#e4eee0"/>
+                  <g class="ambient plant" stroke="#173b35" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
+                    <path d="M520 307Q512 275 529 245M518 292l-13-21" fill="none"/>
+                    <path d="M519 263Q490 224 572 211Q568 258 519 263Z" fill="#42b499"/>
+                    <path d="M513 282Q466 289 447 240Q512 237 513 282Z" fill="#82daa7"/>
+                    <path d="M520 294Q525 251 595 261Q573 306 520 294Z" fill="#d3ef75"/>
+                    <path d="M477 303H561L550 359H489Z" fill="#ff935e"/>
+                    <rect x="473" y="296" width="92" height="14" rx="5" fill="#ffba7f"/>
+                    <path d="M511 337q8 9 16 0" fill="none"/>
+                    <g stroke="none" fill="#173b35"><circle cx="506" cy="329" r="4"/><circle cx="533" cy="329" r="4"/></g>
+                  </g>
+                  <use class="ambient twinkle" href="#glint" transform="translate(457 297) scale(.73)" fill="#ff9d32"/>
+                  <use class="ambient twinkle late" href="#glint" transform="translate(593 321) scale(.94)" fill="#ff9d32"/>
                 </g>
               </g>
-              <rect x="72" y="202" width="556" height="174" rx="15" fill="none" stroke="#cadaCF"/>
-            </g>
-            <g id="notes-page" visibility="hidden">
-              <text x="111" y="245" font-size="33" font-weight="800">Project notes</text>
-              <rect x="113" y="268" width="17" height="17" rx="4" fill="#148364"/>
-              <path d="m117 276 4 4 6-8" stroke="white" stroke-width="2.4" fill="none"/>
-              <g font-size="19" fill="#4d7267">
-                <text x="144" y="283">Choose a topic</text>
-                <text x="144" y="322" font-weight="700" fill="#0e3c34">Finish the first draft</text>
-                <text x="144" y="361">Send it for review</text>
+              <rect x="40" y="77" width="620" height="322" rx="20" fill="none" stroke="#103c38" stroke-width="1.9"/>
+              <g id="bird" transform="translate(275 110)">
+                <svg x="-34" y="-34" width="68" height="68" viewBox="0 0 96 96" overflow="hidden">
+                  <image href="pip.webp" id="stride" x="0" y="0" width="1152" height="96"/>
+                </svg>
+                <g id="indicator" transform="translate(25 -29)">
+                  <circle id="counter" r="13.5" fill="#0d765c" stroke="#fffdf4" stroke-width="2.3"/>
+                  <text id="digit" y="5.4" font-size="16" text-anchor="middle" font-weight="800" fill="white">✓</text>
+                </g>
               </g>
-              <g fill="none" stroke-width="1.6" stroke="#7fa69b">
-                <rect x="113" y="307" width="17" height="17" rx="4"/>
-                <rect x="113" y="346" width="17" height="17" rx="4"/>
+              <g id="spark" opacity="0" fill="#ff9939" stroke-linecap="round">
+                <circle id="wave" r="19" fill="none" stroke="#eea13b" stroke-width="2.8"/>
+                <use href="#glint" transform="translate(7 -21) scale(.96)"/>
+                <use href="#glint" transform="translate(24 -3) scale(.62)"/>
+                <use href="#glint" transform="translate(-13 -18) scale(.42)" fill="#ffee86"/>
               </g>
-              <ellipse cx="520" cy="364" rx="88" ry="9" fill="#e4eee0"/>
-              <g class="ambient plant" stroke="#173b35" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
-                <path d="M520 307Q512 275 529 245M518 292l-13-21" fill="none"/>
-                <path d="M519 263Q490 224 572 211Q568 258 519 263Z" fill="#42b499"/>
-                <path d="M513 282Q466 289 447 240Q512 237 513 282Z" fill="#82daa7"/>
-                <path d="M520 294Q525 251 595 261Q573 306 520 294Z" fill="#d3ef75"/>
-                <path d="M477 303H561L550 359H489Z" fill="#ff935e"/>
-                <rect x="473" y="296" width="92" height="14" rx="5" fill="#ffba7f"/>
-                <path d="M511 337q8 9 16 0" fill="none"/>
-                <g stroke="none" fill="#173b35"><circle cx="506" cy="329" r="4"/><circle cx="533" cy="329" r="4"/></g>
-              </g>
-              <use class="ambient twinkle" href="#glint" transform="translate(457 297) scale(.73)" fill="#ff9d32"/>
-              <use class="ambient twinkle late" href="#glint" transform="translate(593 321) scale(.94)" fill="#ff9d32"/>
-            </g>
-          </g>
-          <rect x="40" y="77" width="620" height="322" rx="20" fill="none" stroke="#103c38" stroke-width="2.6"/>
-          <g id="bird" transform="translate(275 110)">
-            <svg x="-32" y="-32" width="64" height="64" viewBox="0 0 96 96" overflow="hidden">
-              <image href="pip.webp" id="stride" x="0" y="0" width="1152" height="96"/>
             </svg>
-            <g id="indicator" transform="translate(25 -29)">
-              <circle id="counter" r="13.5" fill="#0d765c" stroke="#fffdf4" stroke-width="2.3"/>
-              <text id="digit" y="5.4" font-size="16" text-anchor="middle" font-weight="800" fill="white">✓</text>
-            </g>
-          </g>
-          <g id="spark" opacity="0" fill="#ff9939" stroke-linecap="round">
-            <circle id="wave" r="19" fill="none" stroke="#eea13b" stroke-width="2.8"/>
-            <use href="#glint" transform="translate(7 -21) scale(.96)"/>
-            <use href="#glint" transform="translate(24 -3) scale(.62)"/>
-            <use href="#glint" transform="translate(-13 -18) scale(.42)" fill="#ffee86"/>
-          </g>
-        </svg>
+          </button>
+        </div>
         <div class="try" id="try-modes" hidden>
-          <div class="switch" role="group" aria-label="Select a demo mode">
-            <button type="button" data-mode="nudge" aria-pressed="true">Nudge only</button>
-            <button type="button" data-mode="close" aria-pressed="false">Close tab</button>
-          </div>
-          <div class="playback" id="playback" role="group" aria-label="Animation controls">
-            <button type="button" class="demo-button" id="play-toggle" aria-label="Pause animations" title="Pause animations">
-              <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">
-                <path id="pause-icon" d="M4 3h4v14H4zm8 0h4v14h-4z"/>
-                <path id="play-icon" d="M5 3 17 10 5 17Z" visibility="hidden"/>
-              </svg>
-              <span id="demo-label">Pause</span>
+          <span class="demo-note" aria-hidden="true">Demo</span>
+          <div class="switch" role="group" aria-label="Choose a demo mode">
+            <button type="button" data-mode="nudge" aria-pressed="true">
+              <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 16h14l-1.9-3.5V9A5.1 5.1 0 0 0 6 9v3.5ZM9 18.5q2 2.2 4 0M11 2v2"/></svg>
+              Nudge only
             </button>
-            <button type="button" class="demo-button" id="replay" aria-label="Restart demo" title="Restart demo">
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3.5 4v6.5h6M4 10a8.6 8.6 0 1 1 1 6"/>
-              </svg>
+            <button type="button" data-mode="close" aria-pressed="false">
+              <svg viewBox="0 0 22 22" aria-hidden="true"><rect x="2.5" y="3.5" width="17" height="15" rx="3"/><path d="m8.5 8.5 5 5m0-5-5 5"/></svg>
+              Close tab
             </button>
           </div>
         </div>
-        <figcaption id="demo-status" class="demo-caption" role="status">Try either mode. Your real tabs stay open.</figcaption>
+        <figcaption id="demo-status" class="sr-only" role="status">Only the illustrated tabs change. Your real tabs stay open.</figcaption>
       </figure>
     </section>
-    <div class="wrap feeds">
-      <span>Choose the feeds you want to limit</span>
-      <span class="feed-name"><i aria-hidden="true" style="background:#ffdfd9;color:#c5375a"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.3" cy="6.8" r=".6" fill="currentColor"/></svg></i>Instagram</span>
-      <span class="feed-name"><i aria-hidden="true" style="background:#c3eeeb;color:#066675">♪</i>TikTok</span>
-      <span class="feed-name"><i aria-hidden="true" style="background:#ffdbd1;color:#b4361d">▶</i>YouTube Shorts</span>
-      <span class="feed-name"><i aria-hidden="true" style="background:#ffe9b5;color:#9f440f;font-family:Arial">r/</i>Reddit</span>
-      <span class="feed-name"><i aria-hidden="true" style="background:#e0e5dd;color:#213636">X</i>X</span>
-    </div>
-    <section class="walkthrough" id="setup" aria-labelledby="how-title">
-      <div class="wrap layout">
-        <div>
+  </div>
+    <section class="wrap feeds" aria-labelledby="feeds-title">
+      <h2 id="feeds-title">Choose your feeds</h2>
+      <ul>
+        <li class="feed-name">
+          <i aria-hidden="true" class="ig"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.3" cy="6.8" r=".6" fill="currentColor"/></svg></i>Instagram
+        </li>
+        <li class="feed-name">
+          <i aria-hidden="true" class="tt"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3h3c0 3 2.5 5 6 5v3c-2.6 0-4.2-.8-6-2v7a5.7 5.7 0 1 1-6-5.7v3.2A2.7 2.7 0 1 0 12 16Z"/></svg></i>TikTok
+        </li>
+        <li class="feed-name">
+          <i aria-hidden="true" class="yt"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="m9 3 4-2a4.6 4.6 0 0 1 4 8.3l-1.5.7c4.8 1 5.8 6.6 1.3 9l-7 3.5a4.7 4.7 0 0 1-4.1-8.4l2-1C2.9 12 2.2 6.5 6 4.5Zm1 5.3v7.4l6-3.7Z"/></svg></i>YouTube Shorts
+        </li>
+        <li class="feed-name"><i aria-hidden="true" class="rd">r/</i>Reddit</li>
+        <li class="feed-name">
+          <i aria-hidden="true" class="xapp"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2.1"><path d="M3 3h5l13 18h-5ZM3 21l8-9m3-3 6-6"/></svg></i>X
+        </li>
+      </ul>
+    </section>
+    <section class="wrap walkthrough" id="setup" aria-labelledby="how-title">
+      <svg class="twilight" viewBox="0 0 1360 570" preserveAspectRatio="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="dust" width="318" height="166" patternUnits="userSpaceOnUse">
+            <g fill="#b9e7c7">
+              <circle cx="22" cy="29" r="1.6"/><circle cx="182" cy="94" r="1.2"/><circle cx="293" cy="18" r="1.3"/>
+              <circle cx="79" cy="34" r=".9"/><circle cx="242" cy="124" r="1"/><circle cx="71" cy="143" r="1.2"/>
+            </g>
+          </pattern>
+          <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+            <stop stop-color="#367c6c"/><stop offset="1" stop-color="#143f3b"/>
+          </linearGradient>
+        </defs>
+        <rect width="1360" height="570" fill="url(#dust)" opacity=".43"/>
+        <path class="streak" d="M934 9l-98 42" stroke="#d7efb6" stroke-width="2.5" stroke-linecap="round" opacity="0"/>
+        <g fill="#fbe5a3">
+          <use href="#shine" class="twinkle" transform="translate(541 52) scale(.88)"/>
+          <use href="#shine" transform="translate(1079 58) scale(.39)"/>
+          <use href="#shine" transform="translate(63 225) scale(.47)"/>
+          <use href="#shine" class="twinkle late" transform="translate(1290 128) scale(.82)"/>
+          <use href="#shine" class="twinkle" transform="translate(622 478) scale(.66)"/>
+          <use href="#shine" transform="translate(1050 493) scale(.72)"/>
+        </g>
+        <path d="M633 535Q887 450 969 480L1138 442Q1254 478 1360 372V600H0V547Q104 501 221 533Q385 555 633 535Z" fill="url(#dusk)"/>
+        <g color="#103c39">
+          <use href="#thicket" transform="translate(829 566) scale(.67)"/>
+          <use href="#thicket" transform="translate(1114 551) scale(.93)"/>
+          <use href="#thicket" transform="translate(1258 534) scale(1.12)"/>
+          <use href="#fir" transform="translate(1344 523) scale(1.74)"/>
+          <use href="#thicket" transform="translate(-57 580) scale(1)"/>
+        </g>
+        <path d="M0 522Q273 559 405 543Q661 561 796 541T1056 535Q1236 537 1380 472V590H0Z" fill="#103c39"/>
+        <path d="M0 545Q218 533 491 582Q602 543 802 563Q1022 524 1112 548Q1217 553 1385 511V600H0Z" fill="#0c312f"/>
+      </svg>
+      <div class="moon" aria-hidden="true"></div>
+      <div class="layout instructions">
+        <div class="how-copy">
           <p class="eyebrow">One-minute guide</p>
-          <h2 id="how-title">Set your first limit.</h2>
+          <h2 id="how-title">Set your <em>first limit.</em></h2>
           <ol class="steps" id="setup-steps">
-            <li><span><strong>Check the preview.</strong> Read the <a href="https://github.com/moneygoyal02/Pip-Desktop/releases/tag/v0.4.5-preview.1">release notes</a>. If Windows or macOS blocks the download or app, stop. Keep protections on.</span></li>
-            <li><span><strong>Choose what to allow.</strong> Read the local address check notice. Mac users also need to grant Accessibility permission.</span></li>
-            <li><span><strong>Try a 15-second nudge.</strong> Pick a feed, leave <b>Nudge only</b> on, and select <b>Start Pip</b>. Keep the feed focused and the tab bar visible.</span></li>
+            <li><div><strong>Check the preview</strong><p>Read the <a href="https://github.com/moneygoyal02/Pip-Desktop/releases/tag/v0.4.5-preview.1">release notes</a> before installing. If your system blocks the app, stop and keep protections on.</p></div></li>
+            <li><div><strong>Choose what to allow</strong><p>Review local address checks. On Mac, Pip also needs Accessibility permission.</p></div></li>
+            <li><div><strong>Try a 15-second nudge</strong><p>Pick a feed, keep <b>Nudge only</b> on and select <b>Start Pip</b>. Focus the feed with the tab bar visible.</p></div></li>
           </ol>
         </div>
         <div class="guide">
@@ -526,13 +854,42 @@
         </div>
       </div>
     </section>
-
     <section class="information layout wrap" id="privacy" aria-labelledby="privacy-title">
       <div class="intro">
         <p class="eyebrow">Privacy and controls</p>
-        <h2 id="privacy-title">Your tabs.<br>Your call.</h2>
+        <h2 id="privacy-title">Your tabs.<br><em>Your call.</em></h2>
         <p>Pip runs on your device. There’s no account, no analytics and no saved browsing history. You can pause or quit from the Windows tray or Mac menu bar.</p>
         <a class="small-link" href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/PRIVACY.md">Privacy and permissions <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+        <svg class="keepsake" viewBox="0 0 428 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <ellipse cx="199" cy="160" rx="196" ry="11.5" fill="#dfead9"/>
+          <path fill="#e2f2da" d="M48 154Q3 143 4 113q48-1 56 35Q29 102 58 75q25 32 5 76ZM319 154q13-65 47-77 3 52-32 77 32-44 69-39-13 41-84 39Z"/>
+          <g stroke="#12423b" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="54" y="28" width="197" height="122" rx="14" fill="#d1edc1"/>
+            <rect x="65" y="39" width="175" height="100" rx="7" fill="#f0f7e9" stroke-width="2.8"/>
+            <path d="M36 144h233q-1 15-15 15H51q-14 0-15-15Z" fill="#82d0b1"/>
+            <path d="M134 146h35"/>
+            <g class="lock">
+              <path d="M137 82V70a14 14 0 0 1 28 0v13" fill="none" stroke-width="6.6"/>
+              <rect x="124" y="78" width="54" height="40" rx="8" fill="#ffbb71"/>
+              <path d="M151 95v8" stroke-width="5"/><circle cx="151" cy="94" r="3" fill="#12423b"/>
+            </g>
+            <path d="M338 120q-4-16-14-19m14 17q0-31 6-44" fill="none"/>
+            <path d="M337 108Q301 114 295 81Q334 78 337 108Z" fill="#89d9a6"/>
+            <path d="M339 94Q332 62 373 54Q369 86 339 94Z" fill="#3cb789"/>
+            <path d="M339 116Q350 86 383 96Q362 122 339 116Z" fill="#d3e982"/>
+            <path d="M314 123h46l-6 35h-34Z" fill="#ee8858"/>
+            <rect x="309" y="118" width="56" height="10" rx="4" fill="#ffbf7e"/>
+          </g>
+          <g class="desk-pip">
+            <svg x="202" y="53" width="117" height="117" viewBox="0 0 96 96" overflow="hidden">
+              <g transform="translate(96 0) scale(-1 1)"><image href="pip.webp" x="-864" width="1152" height="96"/></g>
+            </svg>
+          </g>
+          <g fill="#f9a83c">
+            <use href="#shine" transform="translate(194 68) scale(.67)"/><use href="#shine" transform="translate(107 102) scale(.51)"/>
+            <use href="#shine" transform="translate(21 65) scale(.83)"/><use href="#shine" transform="translate(295 35) scale(.67)"/>
+          </g>
+        </svg>
       </div>
       <div class="faq">
         <details open>
@@ -562,20 +919,30 @@
       </div>
     </section>
     <section class="wrap feedback" id="feedback" aria-labelledby="feedback-title">
+      <svg class="meadow" aria-hidden="true" viewBox="0 0 1320 245" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0 107q152 38 284 116Q663 244 1014 212q208-64 319-82v122H0Z" fill="#a7d9b1"/>
+        <path d="M0 144q130 21 340 101H0Zm1320-34q-220 83-319 91-141 33-257 44h576Z" fill="#62b390"/>
+        <g color="#227260"><use href="#thicket" transform="translate(1255 209) scale(.86)"/><use href="#fir" transform="translate(29 219) scale(.95)"/></g>
+        <path d="M0 177q110 8 177 68H0Zm1320-11q-160 45-320 79h320Z" fill="#2f886c"/>
+        <path d="M0 199q184 8 377 46H0Zm1320 3q-142 7-394 43h394Z" fill="#9cce77"/>
+        <g color="#fffce3"><use href="#bloom" transform="translate(1265 229) rotate(-14) scale(.75)"/><use href="#bloom" transform="translate(52 231) scale(.76)"/></g>
+        <g fill="#fff4bd"><use href="#shine" x="65" y="57"/><use href="#shine" x="1240" y="74"/></g>
+      </svg>
       <span class="mascot" aria-hidden="true"></span>
       <div>
-        <h2 id="feedback-title">How did your first nudge feel?</h2>
+        <h2 id="feedback-title">How was your <em>first nudge?</em></h2>
         <p>Feedback on GitHub is public. Leave out browsing details. For unexpected access or a wrong-tab close, <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/SECURITY.md#report-privately">report privately</a> instead.</p>
       </div>
       <a class="feedback-link" href="https://github.com/moneygoyal02/Pip-Desktop/issues/new?template=preview-feedback.yml">Share feedback <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
     </section>
   </main>
   <footer class="wrap legal">
-    <span>Pip Desktop · Open source under <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/LICENSE">GPLv3 only</a></span>
+    <span>Pip Desktop · Licensed under <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/LICENSE">GPLv3 only</a></span>
     <nav aria-label="Project links">
       <a href="https://github.com/moneygoyal02/Pip-Desktop/releases">Releases</a>
       <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/CONTRIBUTING.md">Contribute</a>
       <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/PRIVACY.md">App privacy</a>
+      <a href="fonts/OFL.txt">Font licenses</a>
       <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub hosting</a>
       <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/SECURITY.md#code-signing-policy">Code signing policy</a>
     </nav>
@@ -708,24 +1075,68 @@
         sample.classList.remove('playing');
       }
 
+      const landscape = document.getElementById('landscape');
+      const night = document.getElementById('setup');
+      const screen = get('illustration');
+      const choices = sample.querySelector('.switch');
+      const steps = [...document.querySelectorAll('.steps li')];
+      const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+      let dayInView = !supportsObserver;
+      let nightInView = !supportsObserver;
+      let depthFrame;
+      let pointer = null;
+
+      // Transform the layers only in response to input. No continuous parallax timer.
+      function depth() {
+        depthFrame = null;
+        if (!landscape.classList.contains('drifting')) return;
+        const box = landscape.getBoundingClientRect();
+        const px = pointer ? (pointer.x - box.left) / box.width - .5 : 0;
+        const py = pointer ? (pointer.y - box.top) / box.height - .5 : 0;
+        landscape.style.setProperty('--drift', `${round(px * 23)}px`);
+        landscape.style.setProperty('--depth', `${round(clamp(-box.top / box.height) * 46)}px`);
+        landscape.style.setProperty('--tilt', `${round(px * 3.6)}deg`);
+        landscape.style.setProperty('--rise', `${round(py * -2.9)}deg`);
+      }
+      function queueDepth() {
+        if (depthFrame == null && landscape.classList.contains('drifting')) {
+          depthFrame = requestAnimationFrame(depth);
+        }
+      }
+      landscape.addEventListener('pointermove', event => {
+        if (!finePointer.matches || event.pointerType === 'touch') return;
+        pointer = {x:event.clientX, y:event.clientY};
+        queueDepth();
+      }, {passive:true});
+      landscape.addEventListener('pointerleave', () => {
+        pointer = null;
+        queueDepth();
+      });
+      window.addEventListener('scroll', queueDepth, {passive:true});
+      window.addEventListener('resize', queueDepth);
+
       function sync() {
         const watchingVideo = !player.paused && !player.ended;
-        const auto = inView && !document.hidden && !manualPause && !reduced.matches && !watchingVideo;
+        const motion = !document.hidden && !manualPause && !reduced.matches && !watchingVideo;
         document.body.classList.toggle('motion-paused', manualPause);
-        get('playback').hidden = reduced.matches;
-        get('play-toggle').disabled = get('replay').disabled = watchingVideo;
-        const action = manualPause || watchingVideo ? 'Resume' : 'Pause';
-        get('demo-label').textContent = action;
-        set('play-toggle', 'title', action + ' animations');
-        set('play-toggle', 'aria-label', action + ' animations');
-        visible('play-icon', action === 'Resume');
-        visible('pause-icon', action === 'Pause');
+        const wasDrifting = landscape.classList.contains('drifting');
+        landscape.classList.toggle('drifting', motion && dayInView);
+        night.classList.toggle('in-night', motion && nightInView);
+        if (!motion || !dayInView) {
+          cancelAnimationFrame(depthFrame);
+          depthFrame = null;
+        } else if (!wasDrifting) {
+          depth();
+        }
+        screen.disabled = reduced.matches || watchingVideo;
+        screen.setAttribute('aria-label', screen.disabled ? 'Illustrated tab demo' : manualPause
+          ? 'Resume the animated demo' : 'Pause the animated demo');
         const description = watchingVideo ? 'Demo paused while the setup video plays.'
-          : manualPause ? 'Animations paused. Your real tabs stay open.'
+          : manualPause ? 'Animations paused. Activate the illustration to continue.'
           : closeMode ? 'Pip closes only the sample tab, not a real one.'
           : 'A reminder leaves the sample feed open.';
         if (get('demo-status').textContent !== description) get('demo-status').textContent = description;
-        if (!auto) {
+        if (!motion || !inView) {
           stop();
         } else if (start === null) {
           start = performance.now() - offset;
@@ -739,7 +1150,6 @@
         stop();
         offset = 0;
         if (reduced.matches || manualPause || !player.paused) {
-          // A static result lets visitors compare both options without movement.
           draw(closeMode ? offstage : approach);
           set('spark', 'opacity', 0);
         } else {
@@ -751,36 +1161,49 @@
       for (const button of controls) {
         button.addEventListener('click', () => {
           for (const choice of controls) choice.setAttribute('aria-pressed', String(choice === button));
+          choices.dataset.choice = button.dataset.mode;
           closeMode = button.dataset.mode === 'close';
           restart();
         });
       }
-      get('play-toggle').addEventListener('click', () => {
+
+      // The entire illustration accepts a click, tap, Enter or Space; no separate toolbar.
+      screen.addEventListener('click', () => {
         manualPause = !manualPause;
         sync();
       });
-      get('replay').addEventListener('click', () => {
-        manualPause = false;
-        restart();
-      });
+
+      // Match the numbered steps to the existing video, which only plays on request.
+      let chapter = -1;
+      function followGuide() {
+        const next = player.ended || !player.currentTime ? -1 : player.currentTime < 25 ? 0 : player.currentTime < 33 ? 1 : 2;
+        if (chapter === next) return;
+        if (chapter >= 0) steps[chapter].removeAttribute('aria-current');
+        if (next >= 0) steps[next].setAttribute('aria-current', 'step');
+        chapter = next;
+      }
+      for (const event of ['timeupdate', 'seeked', 'ended']) player.addEventListener(event, followGuide);
+      for (const event of ['play', 'pause', 'ended']) player.addEventListener(event, sync);
       document.addEventListener('visibilitychange', sync);
       window.addEventListener('pagehide', stop);
       window.addEventListener('pageshow', sync);
-      for (const event of ['play', 'pause', 'ended']) player.addEventListener(event, sync);
       reduced.addEventListener('change', restart);
+
       if (supportsObserver) {
         const viewport = new IntersectionObserver(entries => {
           for (const entry of entries) {
-            if (entry.target === sample) {
-              inView = entry.isIntersecting && entry.intersectionRatio >= .1;
-              sync();
-            } else if (entry.isIntersecting) {
+            const active = entry.isIntersecting && entry.intersectionRatio >= .1;
+            if (entry.target === sample) inView = active;
+            else if (entry.target === landscape) dayInView = active;
+            else if (entry.target === night) nightInView = active;
+            else if (entry.isIntersecting) {
               entry.target.classList.add('arrive');
               viewport.unobserve(entry.target);
             }
           }
+          sync();
         }, {threshold: [0, .1]});
-        viewport.observe(sample);
+        for (const section of [sample, landscape, night]) viewport.observe(section);
         document.querySelectorAll('.feed-name, .steps li, .intro, .feedback').forEach(node => viewport.observe(node));
       }
       get('try-modes').hidden = false;
