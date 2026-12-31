@@ -8,7 +8,7 @@ Set a time limit for Instagram, TikTok, YouTube Shorts, Reddit or X in **Brave o
 
 [Release notes · v0.4.5-preview.1](https://github.com/moneygoyal02/Pip-Desktop/releases/tag/v0.4.5-preview.1) · [SHA-256 checksums](https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1-SHA256.txt) · [Source ZIP](https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1-source.zip)
 
-**Preview builds:** Windows is unsigned. The Mac app is ad-hoc signed, not notarized. Keep OS protections on. [Signing policy](SECURITY.md#code-signing-policy)
+**Preview builds:** Windows is unsigned. The Mac app is ad-hoc signed, not notarized. Keep OS protections on. [Code signing policy](SECURITY.md#code-signing-policy)
 
 ![Pip counts down, walks to the Instagram tab’s close button and taps it, leaving Project notes open.](docs/pip-walk.gif)
 
@@ -16,7 +16,9 @@ Set a time limit for Instagram, TikTok, YouTube Shorts, Reddit or X in **Brave o
 
 ## Get started
 
-1. Install on Windows (.NET Framework 4.8) or unzip on Mac. Allow local address checks in Pip. macOS also requires Accessibility permission.
+[One-minute setup video (MP4)](https://raw.githubusercontent.com/moneygoyal02/Pip-Desktop/main/docs/pip-guide.mp4) · [Share preview feedback](https://github.com/moneygoyal02/Pip-Desktop/issues/new?template=preview-feedback.yml)
+
+1. If your system blocks the preview, stop. Otherwise install on Windows (.NET Framework 4.8) or unzip on Mac. Allow local address checks in Pip. macOS also requires Accessibility permission.
 2. Choose your feeds and time limit, then select **Start Pip**. Pip counts time on the focused tab, not scrolling. Keep the horizontal tab bar visible.
 3. Pause, snooze or quit from the Windows tray or Mac menu bar. Save drafts before enabling **Close tab**. It resets on launch.
 

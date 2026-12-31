@@ -1,0 +1,69 @@
+name: Pip Desktop preview feedback
+description: Tell us what worked or where a reminder, timer or setup step was confusing.
+title: "[Preview] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying Pip. **This issue will be public.** Use made-up examples, never personal addresses, accounts, screenshots, logs or browser history.
+
+        If a wrong tab closed, you saw unexpected access, or you found a security problem, **stop using the build**. Do not submit it here. Use the [private reporting instructions](https://github.com/moneygoyal02/Pip-Desktop/blob/main/SECURITY.md#report-privately).
+  - type: input
+    id: version
+    attributes:
+      label: Pip version
+      description: Use the version from the release page, or enter unknown.
+      placeholder: "0.4.5-preview.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Other or not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Brave
+        - Chrome
+        - Other
+        - Not applicable
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: What did you try?
+      options:
+        - Website or setup guide
+        - Download or installation
+        - Privacy and first launch
+        - Nudge only
+        - Close tab
+        - Pause, snooze or quit
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: What did you expect and what happened?
+      description: Describe one thing to keep or change. For timing problems, include the limit and approximate time. No private information, please.
+      placeholder: "I set a 15-second nudge, switched to another tab, then switched back…"
+    validations:
+      required: true
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Public posting
+      options:
+        - label: I removed personal information and am not reporting a security or wrong-tab incident here.
+          required: true

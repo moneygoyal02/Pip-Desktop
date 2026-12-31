@@ -56,6 +56,14 @@ The [README figures](README.md#windows-resource-use) come from three fresh start
 
 For a battery estimate, repeat matched unplugged runs with Pip off and on. Keep the workload, brightness and power settings the same. Report the difference in discharge rates and the variation across runs, not the laptop’s total drain as Pip’s usage.
 
+### Website and feedback
+
+The static project site publishes from `main` → `/docs` in GitHub Pages. Serve that folder over local HTTP for a browser check. The illustrated tab demo is self-contained; it must never connect to a real browser tab, install an extension or send analytics. Site hosting and download requests are handled by GitHub, separately from the desktop app.
+
+- For a new public preview, update the homepage and README links only after checking the published release assets and signing status. Do not silently point users at a workflow artifact. Keep the previous public links until the new release is available.
+- Check both demo modes, replay, reduced motion and narrow screens. Keep the readable guide in sync with the video. The guide uses the project’s own art, product panels, an illustrated install and tab sequence, and original instrumental music.
+- [Public preview feedback](https://github.com/moneygoyal02/Pip-Desktop/issues/new?template=preview-feedback.yml) is for nonsensitive feedback only. Never ask for browsing history, an account screenshot or a raw trace. Use the [private reporting process](SECURITY.md#report-privately) for safety issues.
+
 ## Preparing a preview (maintainers)
 
 1. Before public access, review rights to all code and artwork, the **full Git history** for private material, notices and author attribution. Enable and test GitHub private vulnerability reporting and verify the link in the security policy. Require MFA for maintainers, protect the default branch and version tags, and require independent review of workflow and build changes. Keep action references pinned to full upstream commit IDs. Verify tool hashes against the official release when updating them.
@@ -67,7 +75,7 @@ For a battery estimate, repeat matched unplugged runs with Pip off and on. Keep 
 
 ### Signing is a separate gate
 
-This workflow does **not** use signing credentials. Do not call these packages trusted or notarized. Follow the [code signing policy](SECURITY.md#code-signing-policy). Before using a publisher identity, document the people and approval roles, require MFA and manual authorization, and test clean installations. Consider the [SignPath Foundation terms](https://signpath.org/terms) only after the project has a public track record and meets its requirements. Do not claim participation or display attribution before acceptance. Apple Developer ID signing and notarization require a separate process. If any bytes change during signing or stapling, validate the final packages and generate **new checksums from those final bytes** before distribution.
+This workflow does **not** use signing credentials. Do not call these packages trusted or notarized. Follow the [code signing policy](SECURITY.md#code-signing-policy). Before using a publisher identity, confirm the listed roles, require MFA and manual authorization, and test clean installations. Consider the [SignPath Foundation terms](https://signpath.org/terms.html) only after the project has a public track record and meets its requirements. Do not claim participation or display attribution before acceptance. Apple Developer ID signing and notarization require a separate process. If any bytes change during signing or stapling, validate the final packages and generate **new checksums from those final bytes** before distribution.
 
 ### History
 

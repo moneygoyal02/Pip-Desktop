@@ -19,3 +19,24 @@ Acknowledge reports privately. Reproduce only in isolated test profiles. Stop di
 Preview downloads are for testing. Windows executables and installers are **unsigned**. The universal Mac app carries an **ad-hoc** signature, not an Apple Developer ID signature or notarization. Do not disable OS protections to run a preview. Only grant [Accessibility](PRIVACY.md) to builds you trust.
 
 Each public preview needs a maintainer’s approval. Review the source, workflow, requested permissions and native test results. Builds do not have access to publisher signing keys. Use the source and SHA-256 manifest attached to the same release as the installer. A matching checksum shows that the file matches that manifest, not who built it. No signing service or platform vendor endorses these builds.
+
+### Who reviews a release
+
+Pip Desktop is maintained by [@moneygoyal02](https://github.com/moneygoyal02). This is a single-maintainer project. The roles below describe responsibility, not an independent audit or a verified publisher identity.
+
+| Role | Responsible account | Responsibility |
+| --- | --- | --- |
+| Author and committer | @moneygoyal02 | Maintain source, build scripts and release tags. |
+| Reviewer | @moneygoyal02 | Review outside contributions, including build and dependency changes. Do not count self-review as independent review. |
+| Release approver | @moneygoyal02 | Check the exact commit, build results, packages and notices. Make an explicit decision for each release. A passing build is not approval. |
+
+### Before the first publisher-signed release
+
+- Require two-factor authentication for everyone with repository or signing access, protect release branches and tags, and arrange independent review of the maintainer’s own release changes. These are gates, not claims that account settings have been verified.
+- Use only reviewed builds from the public repository. Keep signing separate from pull-request builds. Require a human to approve each signing request for an identified commit and artifact.
+- On Windows, sign and timestamp the executable before packaging, then sign and timestamp the final installer. Verify the publisher on both. On macOS, Developer ID signing and notarization are separate requirements.
+- Test the final downloads on clean systems, regenerate checksums from the distributed bytes and publish the corresponding source. Publish changed packages under a new version, never in place.
+
+[SignPath Foundation](https://signpath.org/terms.html) is an option under consideration for Windows. **The project is not approved or signed by SignPath.** If accepted, identify the actual provider and certificate holder on the homepage and download pages for signed releases. Keep earlier unsigned releases clearly labeled.
+
+[Privacy and permissions](PRIVACY.md) · [Release process](CONTRIBUTING.md#preparing-a-preview-maintainers) · [Public build history](https://github.com/moneygoyal02/Pip-Desktop/actions)

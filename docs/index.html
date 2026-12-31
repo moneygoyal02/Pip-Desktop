@@ -1,0 +1,632 @@
+<!doctype html>
+<!-- Pip Desktop contributors. SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffcf4">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; base-uri 'none'; script-src 'sha256-YZ2pfsvBjFctEMk3Lia+voA9AoCjWRsQZU0Kkgnly5U='; style-src 'unsafe-inline'; form-action 'none'">
+  <title>Pip Desktop — a local focus timer for social feeds</title>
+  <meta name="description" content="A little bird walks across your tab bar when your time is up. Choose a reminder or close the feed. Free for Windows and macOS, with no browser extension.">
+  <meta property="og:title" content="Pip Desktop — a local focus timer for social feeds">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://pip-desktop.moneygoyal.in/">
+  <link rel="canonical" href="https://pip-desktop.moneygoyal.in/">
+  <meta property="og:description" content="A little bird walks across your tab bar when your time is up. Choose a reminder or close the feed. Free for Windows and macOS, with no browser extension.">
+  <meta property="og:image" content="https://pip-desktop.moneygoyal.in/pip-guide.jpg">
+  <meta property="og:image:alt" content="Pip, a mint-green bird with a sprout, overlooking a sunny mountain valley">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="720">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/png;base64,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">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #fffcf4;
+      --ink: #103a36;
+      --muted: #48665e;
+      --green: #0b765b;
+      --sage: #e7f2e7;
+      --soft: #eff3e8;
+      --line: #cfdfd4;
+      --lime: #daef87;
+      font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.55;
+      font-synthesis: none;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body, p, h1, h2, h3, ol, figure { margin: 0; }
+    img, svg, video { display: block; max-width: 100%; }
+    a { color: var(--green); text-decoration-thickness: .07em; text-underline-offset: .22em; }
+    a:hover { text-decoration-thickness: .13em; }
+    button, summary, a { -webkit-tap-highlight-color: transparent; }
+    button, summary { color: inherit; font: inherit; cursor: pointer; }
+    button { border: 0; padding: 0; background: transparent; }
+    [hidden] { display: none !important; }
+    [id] { scroll-margin-top: 2rem; }
+    :focus-visible { outline: 3px solid #c34817; outline-offset: 4px; }
+    .skip { position: absolute; z-index: 3; left: 1rem; top: -6rem; padding: 12px; color: white; background: var(--ink); }
+    .skip:focus { top: .5rem; }
+    .wrap { width: min(1190px, calc(100% - 112px)); margin-inline: auto; }
+    .bar, .links, .wordmark, .actions, .try, .switch, .demo-button, .feeds, .feed-name, .small-link, .legal { display: flex; align-items: center; }
+    .bar { min-height: 100px; justify-content: space-between; gap: 20px; }
+    .wordmark { flex-shrink: 0; gap: 10px; font-size: 25px; font-weight: 830; line-height: 1; letter-spacing: -.045em; color: var(--ink); text-decoration: none; }
+    .mascot { display: block; width: 52px; aspect-ratio: 1; background: url('pip.webp') left center/1200% 100% no-repeat; }
+    .links { gap: clamp(18px, 3vw, 40px); font-size: 16px; font-weight: 630; }
+    .links a { color: var(--ink); text-decoration: none; }
+    .links a:hover { color: var(--green); text-decoration: underline; }
+    .links .source, .feedback-link { display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1.4px solid #b3ccbd; border-radius: 99px; padding: 10px 20px; text-decoration: none; }
+    .links .source:hover, .feedback-link:hover { background-color: var(--sage); text-decoration: none; }
+    .hero { display: grid; grid-template-columns: minmax(0, .847fr) minmax(0, 1.153fr); align-items: center; gap: clamp(36px, 5vw, 76px); padding: clamp(45px, 5.5vw, 87px) 0 clamp(55px, 5.2vw, 78px); }
+    .eyebrow { font-weight: 760; font-size: 13px; letter-spacing: .115em; color: var(--green); text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+    .eyebrow::before { content: ''; display: inline-block; border-radius: 100%; width: 9px; height: 9px; background: #20a67f; flex: none; }
+    h1, h2 { line-height: 1.04; letter-spacing: -.053em; text-wrap: balance; font-weight: 820; }
+    h1 { margin: 18px 0 34px; font-size: clamp(55px, 6.35vw, 87px); }
+    h1 em { display: inline-block; position: relative; font-family: Georgia, 'Times New Roman', serif; color: var(--green); font-size: 1.13em; font-weight: 400; letter-spacing: -.054em; line-height: 1; }
+    h1 em svg { width: 99%; position: absolute; bottom: -.14em; left: 0; height: .14em; }
+    .lede { font-size: clamp(18px, 1.5vw, 21px); line-height: 1.52; color: var(--muted); max-width: 465px; letter-spacing: -.012em; }
+    .lede strong { color: var(--ink); font-weight: 660; }
+    .actions { margin: 29px 0 18px; gap: 12px; max-width: 475px; }
+    .download { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: clamp(9px, .96vw, 14px); background: var(--ink); color: white; text-decoration: none; padding: 15px clamp(13px, 1.45vw, 21px); border-radius: 18px; min-height: 81px; flex: 1; transition: transform .18s, background .18s; }
+    .download:hover { background: #19534a; transform: translateY(-2px); }
+    .download.mac { color: var(--ink); background: var(--lime); }
+    .download.mac:hover { background: #cfec67; }
+    .download b { display: block; font-size: 18px; font-weight: 700; line-height: 1.3; }
+    .download small { display: block; font-size: 12px; line-height: 1.4; margin-top: 3px; white-space: nowrap; }
+    .download .platform { width: 24px; height: 24px; }
+    .download .arr { width: 18px; height: 18px; }
+    .disclosure, .reference { color: var(--muted); line-height: 1.55; font-size: 14px; }
+    .reference { display: flex; flex-wrap: wrap; gap: 4px 15px; margin-top: 5px; font-weight: 600; }
+    .playground { min-width: 0; }
+    .sky { width: 100%; border-radius: 34px; fill: var(--ink); font-family: 'Segoe UI', Arial, sans-serif; }
+    .try { margin-top: 17px; justify-content: space-between; gap: 6px; }
+    .switch { background: #ecf0e5; padding: 5px; border-radius: 16px; }
+    .switch button, .demo-button { min-height: 44px; padding: 11px 19px; font-weight: 670; font-size: 15px; border-radius: 12px; line-height: 1.35; }
+    .switch button:hover { color: var(--green); }
+    .switch button[aria-pressed="true"] { background: var(--ink); color: white; }
+    .demo-button { gap: 9px; border: 1px solid #c5d7c9; border-radius: 15px; }
+    .demo-button:hover { background: var(--sage); }
+    .demo-button svg { width: 19px; height: 19px; }
+    .demo-caption { margin: 9px 0 0 2px; font-size: 14px; color: var(--muted); }
+    .feeds { gap: 16px 24px; padding: 25px 4px; justify-content: space-between; border-top: 1px solid var(--line); flex-wrap: wrap; }
+    .feed-name { font-size: 17px; font-weight: 650; gap: 10px; letter-spacing: -.015em; }
+    .feed-name i { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 12px; font-style: normal; font-size: 20px; font-weight: 800; }
+    .feeds > span:first-child { color: var(--muted); font-size: 15px; font-weight: 590; }
+    .walkthrough { margin-top: 55px; padding: 82px 0; color: var(--paper); background: var(--ink); }
+    .walkthrough a, .walkthrough .eyebrow { color: var(--lime); }
+    .walkthrough .eyebrow::before { background: var(--lime); }
+    .walkthrough :focus-visible { outline-color: var(--lime); }
+    .layout { display: grid; grid-template-columns: .82fr 1.18fr; gap: clamp(45px, 6vw, 91px); align-items: center; }
+    .layout > * { min-width: 0; }
+    h2 { font-size: clamp(38px, 3.85vw, 56px); margin: 16px 0 24px; line-height: 1.09; }
+    .steps { list-style: none; padding: 0; counter-reset: step; display: grid; gap: 18px; font-size: 17px; line-height: 1.5; color: #e0efe6; }
+    .steps li { display: grid; grid-template-columns: 30px auto; gap: 12px; }
+    .steps li::before { content: counter(step); counter-increment: step; display: grid; place-items: center; border-radius: 50%; background: #21544d; width: 29px; height: 29px; font-size: 15px; font-weight: 720; color: var(--lime); }
+    .steps strong { color: var(--paper); }
+    .guide { padding-block: 4px; }
+    video { width: 100%; height: auto; aspect-ratio: 16/9; border-radius: 22px; background: #082723; }
+    .video-links { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 21px; justify-content: space-between; margin-block: 15px 0; font-size: 14px; }
+    .video-links details { min-width: min(100%, 15rem); }
+    .video-links details[open] { flex-basis: 100%; }
+    .video-links summary { color: var(--lime); font-weight: 600; }
+    .video-links ol { padding: 12px 0 0 1.2rem; max-width: 70ch; font-size: 16px; }
+    .video-links li + li { margin-top: .65rem; }
+    .information { padding: 98px 0 95px; align-items: start; }
+    .information .intro p:not(.eyebrow) { font-size: 18px; color: var(--muted); max-width: 415px; line-height: 1.6; }
+    .small-link { gap: 8px; margin-top: 21px; font-weight: 650; }
+    .faq { border-top: 1px solid var(--line); }
+    .faq details { border-bottom: 1px solid var(--line); }
+    .faq summary { list-style: none; font-size: 19px; padding: 21px 1px; display: flex; justify-content: space-between; gap: 14px; align-items: center; font-weight: 675; line-height: 1.45; letter-spacing: -.02em; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: '+'; font-weight: 460; font-size: 25px; color: var(--green); line-height: 1; }
+    .faq details[open] summary::after { content: '−'; }
+    .faq details[open] summary, .faq summary:hover { color: var(--green); }
+    .faq p { font-size: 17px; color: var(--muted); padding: 0 26px 24px 0; max-width: 64ch; }
+    .feedback { background: var(--sage); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 29px; padding: 39px 55px; border-radius: 28px; }
+    .feedback .mascot { width: 84px; background-position: 81.81818% center; }
+    .feedback h2 { font-size: clamp(26px, 2.7vw, 35px); line-height: 1.15; margin: 0 0 9px; letter-spacing: -.035em; }
+    .feedback p { color: var(--muted); max-width: 605px; }
+    .feedback-link { color: var(--paper); background: var(--ink); font-weight: 670; padding: 14px 21px; }
+    .feedback-link:hover { color: white; background: var(--green); }
+    .legal { justify-content: space-between; flex-wrap: wrap; gap: 16px 28px; padding: 41px 0 50px; color: var(--muted); font-size: 14px; }
+    .legal nav { display: flex; flex-wrap: wrap; gap: 13px 24px; }
+    .legal a { color: var(--ink); }
+    @media (max-width: 1160px) {
+      .wrap { width: min(100% - 72px, 1080px); }
+      .hero { grid-template-columns: .92fr 1.08fr; gap: 34px; }
+      .download .platform { display: none; }
+      .download { grid-template-columns: 1fr auto; }
+      .feedback { padding: 35px 30px; }
+    }
+    @media (max-width: 960px) {
+      .wrap { width: min(100% - 54px, 740px); }
+      .hero, .layout { grid-template-columns: 1fr; gap: 44px; }
+      .hero { padding-top: 42px; }
+      .pitch { text-align: center; }
+      .pitch .eyebrow, .actions, .reference { justify-content: center; }
+      h1 { font-size: clamp(62px, 10vw, 84px); }
+      .lede, .actions { margin-inline: auto; }
+      .lede { max-width: 550px; font-size: 20px; }
+      .download { text-align: left; grid-template-columns: auto 1fr auto; }
+      .download .platform { display: block; }
+      .playground { width: min(100%, 700px); margin: auto; }
+      .feeds { justify-content: center; }
+      .feeds > span:first-child { width: 100%; text-align: center; }
+      .walkthrough { margin-top: 32px; padding: 58px 0; }
+      h2 { font-size: 46px; }
+      .steps { max-width: 620px; }
+      .information { padding: 62px 0; gap: 31px; }
+      .information .intro p:not(.eyebrow) { max-width: 580px; }
+      .feedback { grid-template-columns: auto 1fr; gap: 18px 25px; }
+      .feedback-link { grid-column: 2; justify-self: start; }
+    }
+    @media (max-width: 670px) {
+      .wrap { width: calc(100% - 38px); }
+      .bar { min-height: 78px; gap: 12px; }
+      .wordmark { gap: 6px; font-size: 20px; }
+      .mascot { width: 41px; }
+      .links { gap: 14px; font-size: 14px; }
+      .links .optional { display: none; }
+      .links .source { gap: 5px; padding: 8px 13px; }
+      .hero { padding: 32px 0 47px; gap: 38px; }
+      h1 { font-size: clamp(47px, 13.7vw, 72px); margin: 16px 0 27px; }
+      .eyebrow { font-size: 11.5px; }
+      .lede { max-width: 421px; font-size: 17px; line-height: 1.5; }
+      .actions { gap: 9px; margin-top: 23px; margin-bottom: 15px; }
+      .download .platform { display: none; }
+      .download { grid-template-columns: 1fr auto; padding: 13px 15px; gap: 6px; border-radius: 15px; min-height: 72px; }
+      .download b { font-size: 17px; }
+      .download small { white-space: normal; }
+      .disclosure, .reference { font-size: 13px; }
+      .reference { gap: 5px 12px; }
+      .sky { border-radius: 22px; }
+      .try { margin-top: 13px; }
+      .switch { padding: 4px; border-radius: 14px; }
+      .switch button, .demo-button { font-size: 14px; padding: 12px 13px; }
+      .demo-button { gap: 6px; border-radius: 14px; }
+      .demo-caption { font-size: 13px; }
+      .feed-name { gap: 6px; font-size: 15px; }
+      .feed-name i { width: 28px; height: 28px; border-radius: 9px; font-size: 16px; }
+      .feeds { gap: 14px 18px; }
+      .walkthrough { padding: 49px 0; margin-top: 25px; }
+      .layout { gap: 32px; }
+      h2 { font-size: 38px; margin: 13px 0 19px; }
+      .steps, .information .intro p:not(.eyebrow), .faq p { font-size: 16px; }
+      video { border-radius: 15px; }
+      .video-links details { min-width: auto; }
+      .information { padding: 48px 0; }
+      .faq summary { font-size: 17px; padding-block: 18px; }
+      .feedback { padding: 23px; border-radius: 23px; display: block; }
+      .feedback .mascot { width: 65px; margin-bottom: 10px; }
+      .feedback-link { margin-top: 20px; font-size: 15px; }
+      .legal { padding-block: 29px 39px; }
+    }
+    @media (max-width: 401px) {
+      .wrap { width: calc(100% - 30px); }
+      .links .source svg { display: none; }
+      .links .source { padding-inline: 10px; }
+      .links { gap: 10px; font-size: 13px; }
+      .wordmark { font-size: 18px; }
+      .mascot { width: 35px; }
+      .switch button, .demo-button { padding: 12px 9px; font-size: 13px; }
+      .download { padding-inline: 12px; }
+      .download small { font-size: 11.4px; }
+    }
+    @media (max-width: 345px) {
+      .links .setup-nav { display: none; }
+      .pitch .eyebrow { font-size: 10.5px; letter-spacing: .08em; }
+      .download .arr { display: none; }
+      .download { grid-template-columns: 1fr; }
+      .switch button, .demo-button { padding-inline: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+      .download:hover { transform: none; }
+    }
+  </style>
+</head>
+<body id="top">
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="bar wrap">
+    <a href="#top" class="wordmark"><span class="mascot" aria-hidden="true"></span>Pip Desktop</a>
+    <nav class="links" aria-label="Main">
+      <a class="setup-nav" href="#setup">Setup video</a>
+      <a class="optional" href="#privacy">Privacy</a>
+      <a class="optional" href="#feedback">Feedback</a>
+      <a class="source" href="https://github.com/moneygoyal02/Pip-Desktop">GitHub <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="heading">
+      <div class="pitch">
+        <p class="eyebrow">Free · Open source · Preview</p>
+        <h1 id="heading">A little less<br><em>scrolling.<svg viewBox="0 0 370 15" aria-hidden="true" preserveAspectRatio="none"><path d="M2 11Q183-8 368 9L368 14Q197 6 2 15Z" fill="#d1eb78"/></svg></em></h1>
+        <p class="lede">Set a time limit for social feeds in <strong>Brave or Chrome</strong>. When time’s up, Pip walks across your tab bar to remind you. No extension needed.</p>
+        <div class="actions" id="download">
+          <a class="download" href="https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1.msi" aria-label="Download Windows preview, 64-bit MSI for Windows 10 or 11" aria-describedby="signing">
+            <svg class="platform" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M0 3.2 9.9 2v9H0Zm11.6-1.4L24 0v11H11.6ZM0 12.8h9.9V22L0 20.8Zm11.6 0H24V24l-12.4-1.8Z"/></svg>
+            <span><b>Windows</b><small>10 / 11 · 64-bit MSI</small></span>
+            <svg class="arr" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3v15m-6-6 6 6 6-6"/></svg>
+          </a>
+          <a class="download mac" href="https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1-macOS.zip" aria-label="Download macOS preview, ZIP for macOS 11 or later" aria-describedby="signing">
+            <svg class="platform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="1.5" y="3.5" width="21" height="15" rx="2.5"/><path d="M8 21h8m-4-2.5V21M1.5 15h21"/></svg>
+            <span><b>macOS</b><small>11+ · Universal ZIP</small></span>
+            <svg class="arr" viewBox="0 0 22 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3v15m-6-6 6 6 6-6"/></svg>
+          </a>
+        </div>
+        <p class="disclosure" id="signing">Windows is unsigned. The Mac app isn’t notarized.</p>
+        <p class="reference">
+          <a href="https://github.com/moneygoyal02/Pip-Desktop/releases/tag/v0.4.5-preview.1">v0.4.5-preview.1</a>
+          <a href="https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1-SHA256.txt">Checksums</a>
+          <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/SECURITY.md#code-signing-policy">Code signing policy</a>
+        </p>
+      </div>
+      <figure class="playground" id="sample" aria-label="Try an illustrated example">
+        <svg class="sky" viewBox="0 0 700 472" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration of Pip walking along a browser tab above a photo of mountains at sunrise">
+          <defs>
+            <linearGradient id="day" x1="0" x2="0" y1="0" y2="1">
+              <stop stop-color="#b0e5df"/>
+              <stop offset="1" stop-color="#fff0b4"/>
+            </linearGradient>
+            <linearGradient id="dawn" x1="0" x2="0" y1="0" y2="1">
+              <stop stop-color="#ffd1b0"/>
+              <stop offset="1" stop-color="#fff1bf"/>
+            </linearGradient>
+            <clipPath id="display"><rect x="40" y="77" width="620" height="322" rx="20"/></clipPath>
+            <clipPath id="post"><rect x="72" y="202" width="556" height="174" rx="15"/></clipPath>
+            <path id="cloud" d="M0 21Q2 16 17 15Q22 4 38 7Q54-9 71 8Q89 6 96 16Q115 16 116 22Q72 30 0 21Z"/>
+            <path id="glint" d="M0-12 3-3 10 0 3 3 0 12-3 3-10 0-3-3Z"/>
+            <path id="pine" d="M0 0-11 36-8 35-15 52H15L8 35 11 36Z"/>
+            <path id="tab" d="M0 0V-31Q0-44 13-44H186Q199-44 199-31V0Z"/>
+            <g id="x" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linecap="round">
+              <path d="m-4-4 8 8m0-8-8 8"/>
+            </g>
+          </defs>
+          <rect width="700" height="472" fill="url(#day)"/>
+          <circle cx="579" cy="91" r="64" fill="#fff2a9"/>
+          <g fill="#fffdf4">
+            <use href="#cloud" transform="translate(22 22) scale(.96)"/>
+            <use href="#cloud" transform="translate(589 37) scale(.82)"/>
+            <use href="#cloud" transform="translate(401 30) scale(.49)"/>
+            <use href="#glint" transform="translate(177 51) scale(.8)"/>
+            <use href="#glint" transform="translate(485 26) scale(.59)"/>
+            <use href="#glint" transform="translate(19 255) scale(.7)"/>
+            <use href="#glint" transform="translate(679 199) scale(.8)"/>
+          </g>
+          <path d="M344 49q8-8 16 3 0-11 13-13m-47 18q5-5 10 2 1-8 9-8" stroke="#23625a" stroke-linecap="round" stroke-width="2.7" fill="none"/>
+          <path d="M0 180q145 22 255 157Q455 256 700 248V472H0Z" fill="#84ceb0"/>
+          <path d="M0 263Q182 273 341 374Q522 267 700 287V472H0Z" fill="#4daa89"/>
+          <path d="M0 365q234 63 403 34Q595 373 700 317V472H0Z" fill="#24846d"/>
+          <path d="M0 377Q155 438 343 432T700 381V472H0Z" fill="#176655"/>
+          <path d="M0 390Q118 390 326 461Q657 432 700 409V472H0Z" fill="#b2df88"/>
+          <path d="M0 408Q114 415 263 465Q508 415 700 440V472H0Z" fill="#d8ed89"/>
+          <g fill="none" stroke="#287c58" stroke-width="3.3" stroke-linecap="round">
+            <path d="m67 441 6 8 3-14m11 15 4-6m511-5 5 11 7-14m-388 23 5-9"/>
+          </g>
+          <use href="#glint" transform="translate(29 369) scale(.82)" fill="#fffcec"/>
+          <use href="#glint" transform="translate(663 422) scale(.74)" fill="#fffcec"/>
+
+          <!-- This painted browser is only a demo. It has no connection to a real tab. -->
+          <rect x="40" y="88" width="620" height="322" rx="20" fill="#0e3c34" opacity=".20"/>
+          <g clip-path="url(#display)">
+            <rect x="40" y="77" width="620" height="322" fill="#fffdf6"/>
+            <rect x="40" y="77" width="620" height="57" fill="#103c38"/>
+            <circle cx="64" cy="110" r="6.2" fill="#ff8a67"/>
+            <circle cx="83" cy="110" r="6.2" fill="#ffd575"/>
+            <circle cx="102" cy="110" r="6.2" fill="#91e0a1"/>
+            <g id="feed-tab" transform="translate(124 134)" fill="#103c38">
+              <use href="#tab" fill="#fffdf6"/>
+              <rect x="13" y="-31" width="21" height="21" rx="5.8" fill="#f04c6b"/>
+              <g stroke="#fff" stroke-width="1.7" fill="none">
+                <rect x="17" y="-27" width="13" height="13" rx="3.9"/>
+                <circle cx="23.5" cy="-20.5" r="3.2"/>
+              </g>
+              <text x="42" y="-14" font-size="17" font-weight="600">Instagram</text>
+              <circle id="tap" cx="179" cy="-20" r="14" fill="#ffdd86" opacity="0"/>
+              <use href="#x" x="179" y="-20" color="#123b39"/>
+            </g>
+            <g id="notes-tab" transform="translate(329 134)" fill="#fffdf6" color="#fffdf6">
+              <use id="notes-bg" href="#tab" fill="#345b54"/>
+              <rect x="13" y="-31" width="18" height="21" rx="3.5" fill="#5697de"/>
+              <path d="M17-24h10m-10 4h10m-10 4h6" stroke="white" stroke-width="1.6"/>
+              <text x="41" y="-14" font-size="17" font-weight="600">Project notes</text>
+              <use href="#x" x="179" y="-20"/>
+            </g>
+            <path id="new-tab" d="M547 114h14m-7-7v14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M41 181H660" stroke="#c4d8cd"/>
+            <rect x="141" y="143" width="478" height="29" rx="15" fill="#edf2e9"/>
+            <g stroke="#143e38" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" fill="none">
+              <path d="M75 157H59m7-7-7 7 7 7"/>
+              <path d="M88 157h15m-7-7 7 7-7 7" opacity=".4"/>
+              <path d="M128 152a7 7 0 1 0 1 8m-6-7h6v-6"/>
+            </g>
+            <g fill="#45685f"><circle cx="641" cy="151" r="2"/><circle cx="641" cy="157" r="2"/><circle cx="641" cy="163" r="2"/></g>
+            <g stroke="#527368" fill="none" stroke-width="2"><path d="M158 157v-3a4 4 0 0 1 8 0v3"/><rect x="157" y="157" width="10" height="7" rx="1.7" fill="#527368"/></g>
+            <text id="address" x="177" y="163" font-size="16" fill="#264e48" font-weight="500">instagram.com</text>
+
+            <g id="feed-page">
+              <g clip-path="url(#post)">
+                <rect x="72" y="202" width="556" height="174" fill="#fff"/>
+                <svg x="72" y="202" width="304" height="174" viewBox="0 0 304 174">
+                  <rect width="304" height="174" fill="url(#dawn)"/>
+                  <circle cx="205" cy="55" r="35" fill="#fff5b7"/>
+                  <g fill="#fff7df"><use href="#cloud" transform="translate(25 14) scale(.38)"/><use href="#cloud" transform="translate(252 32) scale(.29)"/></g>
+                  <path d="M129 33q5-4 9 2 2-8 8-6m-1-3q4-4 7 2 2-7 8-5" stroke="#84433d" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+                  <path fill="#ef9274" d="M0 151 170 53 191 67 241 45 250 50 276 40 304 68V140H0Z"/>
+                  <path fill="#db6b4e" d="M0 92 82 29 150 90 202 105 273 70 304 77V133H0Z"/>
+                  <path fill="#fff7de" d="M47 56 82 29 109 53 88 44 80 52 73 48 66 56 61 52Z"/>
+                  <path fill="#449d84" d="M0 51 35 68 66 60 119 92 155 85 185 60 193 65 202 58 230 76 272 60 304 70V129H0Z"/>
+                  <path fill="#267c68" d="M0 87Q44 80 146 111Q220 79 304 91V147H0Z"/>
+                  <path fill="#99dfcd" d="M0 103H304V174H0Z"/>
+                  <path d="M199 109h31m-45 8h56m-37 7h29m-65 9h54m-35 8h63m-45 8h23" stroke="#fff5b0" stroke-linecap="round" stroke-width="2.7"/>
+                  <g fill="#11574c"><use href="#pine" transform="translate(41 45) scale(1.64)"/><use href="#pine" transform="translate(18 76)"/><use href="#pine" transform="translate(88 79) scale(.97)"/><use href="#pine" transform="translate(66 69) scale(1.1)"/><use href="#pine" transform="translate(111 94) scale(.72)"/><use href="#pine" transform="translate(282 72) scale(1.07)"/><use href="#pine" transform="translate(298 57) scale(1.32)"/><use href="#pine" transform="translate(262 95) scale(.61)"/>
+                  <path fill="#104e46" d="M0 98Q60 107 111 127Q206 135 106 144L0 155ZM304 111Q253 126 236 127Q250 132 304 134Z"/>
+                  <path fill="#103b38" d="M0 126Q101 128 185 153Q235 160 304 134V175H0Z"/>
+                </svg>
+                <circle cx="404" cy="229" r="17" fill="#a8dbcb"/>
+                <circle cx="408" cy="224" r="6" fill="#fff4b8"/>
+                <path d="M390 235 400 225 409 234 414 228 419 235Z" fill="#1c8268"/>
+                <text x="429" y="235" font-weight="700" font-size="16">weekend.trails</text>
+                <text x="590" y="232" font-size="14">•••</text>
+                <path d="M393 255H612" stroke="#d9e5da"/>
+                <text x="393" y="286" font-size="18" font-weight="500">Sunrise at the lake.</text>
+                <text x="393" y="310" font-size="15.5" fill="#14775d">#weekend  #slowdays</text>
+                <path fill="#f6544e" d="M405 344c-9-11-20 2 0 14 20-12 9-25 0-14Z"/>
+                <g stroke="#103c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                  <path d="M428 356l2-5a8 8 0 1 1 4 5l-6 1ZM457 341h19l-7 17-4-10-8-7Zm9 7 9-7M595 341h13v17l-6-5-7 5Z"/>
+                </g>
+              </g>
+              <rect x="72" y="202" width="556" height="174" rx="15" fill="none" stroke="#cadaCF"/>
+            </g>
+            <g id="notes-page" visibility="hidden">
+              <text x="111" y="245" font-size="33" font-weight="800">Project notes</text>
+              <rect x="113" y="268" width="17" height="17" rx="4" fill="#148364"/>
+              <path d="m117 276 4 4 6-8" stroke="white" stroke-width="2.4" fill="none"/>
+              <g font-size="19" fill="#4d7267">
+                <text x="144" y="283">Choose a topic</text>
+                <text x="144" y="322" font-weight="700" fill="#0e3c34">Finish the first draft</text>
+                <text x="144" y="361">Send it for review</text>
+              </g>
+              <g fill="none" stroke-width="1.6" stroke="#7fa69b">
+                <rect x="113" y="307" width="17" height="17" rx="4"/>
+                <rect x="113" y="346" width="17" height="17" rx="4"/>
+              </g>
+              <ellipse cx="520" cy="364" rx="88" ry="9" fill="#e4eee0"/>
+              <g stroke="#173b35" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M520 307Q512 275 529 245M518 292l-13-21" fill="none"/>
+                <path d="M519 263Q490 224 572 211Q568 258 519 263Z" fill="#42b499"/>
+                <path d="M513 282Q466 289 447 240Q512 237 513 282Z" fill="#82daa7"/>
+                <path d="M520 294Q525 251 595 261Q573 306 520 294Z" fill="#d3ef75"/>
+                <path d="M477 303H561L550 359H489Z" fill="#ff935e"/>
+                <rect x="473" y="296" width="92" height="14" rx="5" fill="#ffba7f"/>
+                <path d="M511 337q8 9 16 0" fill="none"/>
+              </g>
+              <circle cx="506" cy="329" r="4"/><circle cx="533" cy="329" r="4"/>
+              <use href="#glint" transform="translate(457 297) scale(.73)" fill="#ff9d32"/>
+              <use href="#glint" transform="translate(593 321) scale(.94)" fill="#ff9d32"/>
+            </g>
+          </g>
+          <rect x="40" y="77" width="620" height="322" rx="20" fill="none" stroke="#103c38" stroke-width="2.6"/>
+          <g id="bird" transform="translate(275 110)">
+            <svg x="-32" y="-32" width="64" height="64" viewBox="0 0 96 96" overflow="hidden">
+              <image href="pip.webp" id="stride" x="0" y="0" width="1152" height="96"/>
+            </svg>
+            <g id="indicator" transform="translate(25 -29)">
+              <circle id="counter" r="13.5" fill="#0d765c" stroke="#fffdf4" stroke-width="2.3"/>
+              <text id="digit" y="5.4" font-size="16" text-anchor="middle" font-weight="800" fill="white">✓</text>
+            </g>
+          </g>
+          <use href="#glint" id="spark" transform="translate(308 94)" fill="#ff9a30" opacity="0"/>
+        </svg>
+        <div class="try" id="try-modes" hidden>
+          <div class="switch" role="group" aria-label="Select a demo mode">
+            <button type="button" data-mode="nudge" aria-pressed="true">Nudge only</button>
+            <button type="button" data-mode="close" aria-pressed="false">Close tab</button>
+          </div>
+          <button type="button" class="demo-button" id="replay"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4v6.5h6M4 10a8.6 8.6 0 1 1 1 6"/></svg><span id="demo-label">Play demo</span></button>
+        </div>
+        <figcaption id="demo-status" class="demo-caption" role="status">Try either mode. Your real tabs stay open.</figcaption>
+      </figure>
+    </section>
+    <div class="wrap feeds">
+      <span>Choose the feeds you want to limit</span>
+      <span class="feed-name"><i aria-hidden="true" style="background:#ffdfd9;color:#c5375a"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.3" cy="6.8" r=".6" fill="currentColor"/></svg></i>Instagram</span>
+      <span class="feed-name"><i aria-hidden="true" style="background:#c3eeeb;color:#066675">♪</i>TikTok</span>
+      <span class="feed-name"><i aria-hidden="true" style="background:#ffdbd1;color:#b4361d">▶</i>YouTube Shorts</span>
+      <span class="feed-name"><i aria-hidden="true" style="background:#ffe9b5;color:#9f440f;font-family:Arial">r/</i>Reddit</span>
+      <span class="feed-name"><i aria-hidden="true" style="background:#e0e5dd;color:#213636">X</i>X</span>
+    </div>
+    <section class="walkthrough" id="setup" aria-labelledby="how-title">
+      <div class="wrap layout">
+        <div>
+          <p class="eyebrow">One-minute guide</p>
+          <h2 id="how-title">Set your first limit.</h2>
+          <ol class="steps">
+            <li><span><strong>Check the preview.</strong> Read the <a href="https://github.com/moneygoyal02/Pip-Desktop/releases/tag/v0.4.5-preview.1">release notes</a>. If Windows or macOS blocks the download or app, stop. Keep protections on.</span></li>
+            <li><span><strong>Choose what to allow.</strong> Read the local address check notice. Mac users also need to grant Accessibility permission.</span></li>
+            <li><span><strong>Try a 15-second nudge.</strong> Pick a feed, leave <b>Nudge only</b> on, and select <b>Start Pip</b>. Keep the feed focused and the tab bar visible.</span></li>
+          </ol>
+        </div>
+        <div class="guide">
+          <video controls playsinline preload="none" width="1280" height="720" poster="pip-guide.jpg" aria-label="Pip Desktop setup and demo, on-screen instructions with instrumental music" aria-describedby="guide-text">
+            <source src="pip-guide.mp4" type="video/mp4">
+            <a href="pip-guide.mp4">Open the video</a> or read the steps below.
+          </video>
+          <div class="video-links">
+            <details id="guide-text">
+              <summary>Read the video guide</summary>
+              <ol>
+                <li><b>0:00 · Download.</b> Select Pip Desktop on GitHub Releases. Compare the download to its published <a href="https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1-SHA256.txt">SHA-256 checksum</a>. A match identifies the file, not the publisher. If you see a security warning, stop.</li>
+                <li><b>0:11 · Windows.</b> You need Windows 10 or 11, 64-bit, and .NET Framework 4.8. The preview is unsigned. If trusted and allowed by Windows, open the MSI, select Install, then Finish. Find Pip Desktop in Start.</li>
+                <li><b>0:18 · Mac.</b> On macOS 11 or later, unzip the app and move it to Applications. The preview supports Intel and Apple silicon. It is ad-hoc signed, not notarized. Grant Accessibility permission in macOS settings only if you trust the app.</li>
+                <li><b>0:25 · Consent.</b> Allow checks lets Pip match active addresses locally, even on other websites. Allowing checks does not start the timer. Pause for sensitive browsing.</li>
+                <li><b>0:33 · Nudge only.</b> Select a feed and a 15-second limit. Choose Start Pip. With the feed focused in Brave or Chrome and the horizontal tab bar visible, Pip walks over to remind you. Your tab stays open.</li>
+                <li><b>0:42 · Close tab.</b> This mode is optional. Save drafts before enabling it. In the double-speed illustration, Pip counts down, closes a sample feed and returns to the notes tab.</li>
+                <li><b>0:50 · Stop.</b> Pause, snooze or quit in the Windows tray or Mac menu bar. To withdraw consent, open Privacy and select Turn off checks. <a href="https://github.com/moneygoyal02/Pip-Desktop/issues/new?template=preview-feedback.yml">Share feedback</a> without posting personal information.</li>
+              </ol>
+            </details>
+            <a href="pip-guide.mp4" download>Download video · 4.2 MB</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="information layout wrap" id="privacy" aria-labelledby="privacy-title">
+      <div class="intro">
+        <p class="eyebrow">Privacy and controls</p>
+        <h2 id="privacy-title">Your tabs.<br>Your call.</h2>
+        <p>Pip runs on your device. There’s no account, no analytics and no saved browsing history. You can pause or quit from the Windows tray or Mac menu bar.</p>
+        <a class="small-link" href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/PRIVACY.md">Privacy and permissions <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+      </div>
+      <div class="faq">
+        <details open>
+          <summary>What can Pip see?</summary>
+          <p>After you allow checks and start the timer, Pip uses browser controls to match the active address, even on unrelated sites. It doesn’t need screenshots or post text. Private and unknown windows are skipped by default when detected. Detection isn’t perfect, so pause for sensitive browsing.</p>
+        </details>
+        <details>
+          <summary>Will it close my tab?</summary>
+          <p>Not by default. <b>Nudge only</b> leaves it open. You can enable <b>Close tab</b> for the current session. Pip checks for a second tab and warns before requesting a close. Save drafts first. Relaunching resets the mode to Nudge only.</p>
+        </details>
+        <details>
+          <summary>When does the timer count?</summary>
+          <p>It counts time on a selected, focused feed, not scroll gestures. Use a regular Brave or Chrome window with horizontal tabs visible. If you previously tried the separate Pip extension, turn it off before testing the desktop app.</p>
+        </details>
+        <details>
+          <summary>Is this a signed release?</summary>
+          <p>No publisher signing yet. The Windows preview is unsigned. The Mac preview has an ad-hoc signature only and is not notarized. Don’t bypass system warnings. Review the <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/SECURITY.md#code-signing-policy">code signing policy</a>, <a href="https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1-SHA256.txt">checksums</a> and <a href="https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1-source.zip">corresponding source</a> before testing.</p>
+        </details>
+        <details>
+          <summary>How much memory does Pip use?</summary>
+          <p>With animated reminders every 15 seconds, a test build used about 26 MiB of private RAM and 0.35% of total CPU on one Windows laptop. These were short tests with simulated feeds. Battery drain wasn’t measured. <a href="https://github.com/moneygoyal02/Pip-Desktop#windows-resource-use">See the measurements</a>.</p>
+        </details>
+        <details>
+          <summary>How do I stop or uninstall Pip?</summary>
+          <p>Open Privacy → Turn off checks, then quit Pip. Uninstall in Windows Settings or, on Mac, revoke Accessibility and remove the app from Applications. Mac preferences may remain. See <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/PRIVACY.md#stop-and-remove">removal details</a>.</p>
+        </details>
+      </div>
+    </section>
+    <section class="wrap feedback" id="feedback" aria-labelledby="feedback-title">
+      <span class="mascot" aria-hidden="true"></span>
+      <div>
+        <h2 id="feedback-title">How did your first nudge feel?</h2>
+        <p>Feedback on GitHub is public. Leave out browsing details. For unexpected access or a wrong-tab close, <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/SECURITY.md#report-privately">report privately</a> instead.</p>
+      </div>
+      <a class="feedback-link" href="https://github.com/moneygoyal02/Pip-Desktop/issues/new?template=preview-feedback.yml">Share feedback <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
+    </section>
+  </main>
+  <footer class="wrap legal">
+    <span>Pip Desktop · Open source under <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/LICENSE">GPLv3 only</a></span>
+    <nav aria-label="Project links">
+      <a href="https://github.com/moneygoyal02/Pip-Desktop/releases">Releases</a>
+      <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/CONTRIBUTING.md">Contribute</a>
+      <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/PRIVACY.md">App privacy</a>
+      <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">GitHub hosting</a>
+      <a href="https://github.com/moneygoyal02/Pip-Desktop/blob/main/SECURITY.md#code-signing-policy">Code signing policy</a>
+    </nav>
+  </footer>
+  <script>
+    // Only the illustration changes here. This page never asks for browser access.
+    (() => {
+      const byId = id => document.getElementById(id);
+      const art = byId('sample');
+      const modes = [...art.querySelectorAll('[data-mode]')];
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const limit = value => Math.max(0, Math.min(value, 1));
+      const smooth = value => value * value * (3 - 2 * value);
+      const set = (id, attribute, value) => byId(id).setAttribute(attribute, value);
+      const show = (id, visible) => set(id, 'visibility', visible ? 'visible' : 'hidden');
+      let closeMode = false;
+      let frame;
+
+      function changeTab(fraction) {
+        const notes = fraction > 0;
+        const shifted = smooth(fraction) * 205;
+        set('feed-tab', 'opacity', 1 - fraction);
+        set('feed-tab', 'transform', `translate(124 134) scale(${1 - fraction} 1)`);
+        set('notes-tab', 'transform', `translate(${329 - shifted} 134)`);
+        set('new-tab', 'transform', `translate(${-shifted} 0)`);
+        set('notes-tab', 'color', notes ? '#103c38' : '#fffdf6');
+        set('notes-tab', 'fill', notes ? '#103c38' : '#fffdf6');
+        set('notes-bg', 'fill', notes ? '#fffdf6' : '#345b54');
+        byId('address').textContent = notes ? 'notes.local / project' : 'instagram.com';
+        show('feed-page', !notes);
+        show('notes-page', notes);
+      }
+
+      function walk(x, pose, turned = false) {
+        set('bird', 'transform', `translate(${x} 110) scale(${turned ? -1 : 1} 1)`);
+        set('stride', 'x', -96 * pose);
+      }
+
+      function finish() {
+        changeTab(closeMode ? 1 : 0);
+        set('tap', 'opacity', 0);
+        set('spark', 'opacity', 0);
+        show('bird', !closeMode);
+        show('indicator', !closeMode);
+        walk(269, 9);
+        byId('demo-status').textContent = closeMode
+          ? 'Pip closed the sample feed. Your real tabs are untouched.'
+          : 'Pip gave a reminder. The sample feed stays open.';
+        byId('demo-label').textContent = 'Replay';
+      }
+
+      function play() {
+        cancelAnimationFrame(frame);
+        const started = performance.now();
+        const destination = closeMode ? 276 : 265;
+        changeTab(0);
+        show('bird', true);
+        show('indicator', true);
+        set('counter', 'fill', closeMode ? '#c6442b' : '#0d765c');
+        set('tap', 'opacity', 0);
+        set('spark', 'opacity', 0);
+        byId('digit').textContent = closeMode ? '8' : '✓';
+        byId('demo-status').textContent = 'Illustration at 2× speed. No access to real tabs.';
+        if (reduce.matches) {
+          finish();
+          return;
+        }
+        function draw(now) {
+          const elapsed = Math.max(0, now - started);
+          if (elapsed >= (closeMode ? 5100 : 3960) || reduce.matches) {
+            finish();
+            return;
+          }
+          if (elapsed < 4000) {
+            const phase = limit(elapsed / 3620);
+            const step = phase < 1 ? Math.floor(elapsed / 77) % 12 : 9;
+            walk(23 + (destination - 23) * phase, step);
+            if (closeMode) {
+              byId('digit').textContent = Math.max(1, Math.ceil((4000 - elapsed) / 500));
+              set('tap', 'opacity', limit((elapsed - 3320) / 310));
+              set('spark', 'opacity', limit((elapsed - 3750) / 118));
+            }
+          } else {
+            const phase = limit((elapsed - 4000) / 1000);
+            changeTab(limit(phase * 2.7));
+            show('indicator', false);
+            set('spark', 'opacity', limit(1 - phase * 3));
+            walk(destination - smooth(phase) * 320, Math.floor(elapsed / 56) % 12, true);
+          }
+          frame = requestAnimationFrame(draw);
+        }
+        frame = requestAnimationFrame(draw);
+      }
+
+      for (const button of modes) {
+        button.addEventListener('click', () => {
+          for (const choice of modes) choice.setAttribute('aria-pressed', String(choice === button));
+          closeMode = button.dataset.mode === 'close';
+          play();
+        });
+      }
+      byId('replay').addEventListener('click', play);
+      byId('try-modes').hidden = false;
+    })();
+  </script>
+</body>
+</html>
