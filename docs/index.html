@@ -108,12 +108,6 @@
     .steps strong { color: var(--paper); }
     .guide { padding-block: 4px; }
     video { width: 100%; height: auto; aspect-ratio: 16/9; border-radius: 22px; background: #082723; }
-    .video-links { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 21px; justify-content: space-between; margin-block: 15px 0; font-size: 14px; }
-    .video-links details { min-width: min(100%, 15rem); }
-    .video-links details[open] { flex-basis: 100%; }
-    .video-links summary { color: var(--lime); font-weight: 600; }
-    .video-links ol { padding: 12px 0 0 1.2rem; max-width: 70ch; font-size: 16px; }
-    .video-links li + li { margin-top: .65rem; }
     .information { padding: 98px 0 95px; align-items: start; }
     .information .intro p:not(.eyebrow) { font-size: 18px; color: var(--muted); max-width: 415px; line-height: 1.6; }
     .small-link { gap: 8px; margin-top: 21px; font-weight: 650; }
@@ -196,7 +190,6 @@
       h2 { font-size: 38px; margin: 13px 0 19px; }
       .steps, .information .intro p:not(.eyebrow), .faq p { font-size: 16px; }
       video { border-radius: 15px; }
-      .video-links details { min-width: auto; }
       .information { padding: 48px 0; }
       .faq summary { font-size: 17px; padding-block: 18px; }
       .feedback { padding: 23px; border-radius: 23px; display: block; }
@@ -444,32 +437,17 @@
         <div>
           <p class="eyebrow">One-minute guide</p>
           <h2 id="how-title">Set your first limit.</h2>
-          <ol class="steps">
+          <ol class="steps" id="setup-steps">
             <li><span><strong>Check the preview.</strong> Read the <a href="https://github.com/moneygoyal02/Pip-Desktop/releases/tag/v0.4.5-preview.1">release notes</a>. If Windows or macOS blocks the download or app, stop. Keep protections on.</span></li>
             <li><span><strong>Choose what to allow.</strong> Read the local address check notice. Mac users also need to grant Accessibility permission.</span></li>
             <li><span><strong>Try a 15-second nudge.</strong> Pick a feed, leave <b>Nudge only</b> on, and select <b>Start Pip</b>. Keep the feed focused and the tab bar visible.</span></li>
           </ol>
         </div>
         <div class="guide">
-          <video controls playsinline preload="none" width="1280" height="720" poster="pip-guide.jpg" aria-label="Pip Desktop setup and demo, on-screen instructions with instrumental music" aria-describedby="guide-text">
+          <video controls playsinline preload="none" width="1280" height="720" poster="pip-guide.jpg" aria-label="Pip Desktop setup and demo, on-screen instructions with instrumental music" aria-describedby="setup-steps">
             <source src="pip-guide.mp4" type="video/mp4">
-            <a href="pip-guide.mp4">Open the video</a> or read the steps below.
+            If playback is unavailable, follow the setup steps in this section.
           </video>
-          <div class="video-links">
-            <details id="guide-text">
-              <summary>Read the video guide</summary>
-              <ol>
-                <li><b>0:00 · Download.</b> Select Pip Desktop on GitHub Releases. Compare the download to its published <a href="https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1-SHA256.txt">SHA-256 checksum</a>. A match identifies the file, not the publisher. If you see a security warning, stop.</li>
-                <li><b>0:11 · Windows.</b> You need Windows 10 or 11, 64-bit, and .NET Framework 4.8. The preview is unsigned. If trusted and allowed by Windows, open the MSI, select Install, then Finish. Find Pip Desktop in Start.</li>
-                <li><b>0:18 · Mac.</b> On macOS 11 or later, unzip the app and move it to Applications. The preview supports Intel and Apple silicon. It is ad-hoc signed, not notarized. Grant Accessibility permission in macOS settings only if you trust the app.</li>
-                <li><b>0:25 · Consent.</b> Allow checks lets Pip match active addresses locally, even on other websites. Allowing checks does not start the timer. Pause for sensitive browsing.</li>
-                <li><b>0:33 · Nudge only.</b> Select a feed and a 15-second limit. Choose Start Pip. With the feed focused in Brave or Chrome and the horizontal tab bar visible, Pip walks over to remind you. Your tab stays open.</li>
-                <li><b>0:42 · Close tab.</b> This mode is optional. Save drafts before enabling it. In the double-speed illustration, Pip counts down, closes a sample feed and returns to the notes tab.</li>
-                <li><b>0:50 · Stop.</b> Pause, snooze or quit in the Windows tray or Mac menu bar. To withdraw consent, open Privacy and select Turn off checks. <a href="https://github.com/moneygoyal02/Pip-Desktop/issues/new?template=preview-feedback.yml">Share feedback</a> without posting personal information.</li>
-              </ol>
-            </details>
-            <a href="pip-guide.mp4" download>Download video · 4.2 MB</a>
-          </div>
         </div>
       </div>
     </section>
