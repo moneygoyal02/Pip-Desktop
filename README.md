@@ -1,10 +1,14 @@
 # Pip Desktop
 
-Set a time limit for **Instagram, TikTok, YouTube Shorts, Reddit or X**. When time’s up, Pip walks across your tabs to remind you or close the feed. Works with **Brave and Chrome**, no extension needed.
+Set a time limit for Instagram, TikTok, YouTube Shorts, Reddit or X in **Brave or Chrome**. When time’s up, Pip walks across the tab bar to remind you or close the feed. No extension needed.
 
-[Windows and Mac previews](https://github.com/moneygoyal02/Pip-Desktop/releases) · Windows 10/11 (64-bit) or macOS 11+ (Intel and Apple silicon)
+| [**Download for Windows ↓**](https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1.msi) | [**Download for macOS ↓**](https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1-macOS.zip) |
+| :---: | :---: |
+| MSI · Windows 10/11 (64-bit) | ZIP · macOS 11+ (Intel & Apple silicon) |
 
-**0.4.5-preview.1:** Windows is unsigned. The Mac app is ad-hoc signed, not notarized. Keep OS protections on. [Signing policy](SECURITY.md#code-signing-policy)
+[Release notes · v0.4.5-preview.1](https://github.com/moneygoyal02/Pip-Desktop/releases/tag/v0.4.5-preview.1) · [SHA-256 checksums](https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1-SHA256.txt) · [Source ZIP](https://github.com/moneygoyal02/Pip-Desktop/releases/download/v0.4.5-preview.1/Pip-Desktop-0.4.5-preview.1-source.zip)
+
+**Preview builds:** Windows is unsigned. The Mac app is ad-hoc signed, not notarized. Keep OS protections on. [Signing policy](SECURITY.md#code-signing-policy)
 
 ![Pip counts down, walks to the Instagram tab’s close button and taps it, leaving Project notes open.](docs/pip-walk.gif)
 

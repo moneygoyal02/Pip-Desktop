@@ -87,7 +87,7 @@ jobs:
           REQUEST_DRAFT: ${{ inputs.draft }}
         run: |
           set -euo pipefail
-          if [[ "$REQUEST_DRAFT" == true || "$GITHUB_REF" == refs/tags/v0.4.5-preview.1 ]]; then
+          if [[ "$REQUEST_DRAFT" == true ]]; then
             if [[ "$GITHUB_REF_TYPE" != tag ]]; then
               echo 'Select the matching existing annotated tag for a draft.' >&2
               exit 1
@@ -95,15 +95,6 @@ jobs:
             python3 tools/prepare_preview.py --tag "$GITHUB_REF_NAME"
           else
             python3 tools/prepare_preview.py
-          fi
-          # Only this explicitly approved preview may be published, from the
-          # reviewed application tree at the tip of main, with the approved tag message.
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/tags/v0.4.5-preview.1 ]]; then
-            test "$(git rev-parse HEAD)" = "$(git rev-parse refs/remotes/origin/main)"
-            subject=$(git for-each-ref --format='%(contents:subject)' "$GITHUB_REF")
-            test "$subject" = "Publish Pip Desktop v0.4.5-preview.1 for Windows and macOS"
-            git diff --exit-code --quiet ed1ed2aa85e9c8048839ad3260c2291050de704b HEAD -- \
-              source cross-reference tools BuildMac.sh BuildWindows.ps1 VERSION LICENSE PRIVACY.md
           fi
           cd release
           sha256sum --check --strict Pip-Desktop-*-SHA256.txt
@@ -114,13 +105,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  release:
-    name: Manual draft or owner-approved 0.4.5-preview.1
-    if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.draft && github.ref_type == 'tag') ||
-      (github.event_name == 'push' && github.repository == 'moneygoyal02/Pip-Desktop' &&
-       github.ref == 'refs/tags/v0.4.5-preview.1' && github.actor == github.repository_owner &&
-       github.event.created && !github.event.forced && !github.event.deleted)
+  draft:
+    name: Create an unpublished draft only
+    if: github.event_name == 'workflow_dispatch' && inputs.draft && github.ref_type == 'tag'
     needs: assemble
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -154,7 +141,7 @@ jobs:
           notes="Pip is a local time limit for Instagram, TikTok, YouTube Shorts, Reddit and X in **Brave and Chrome**. No extension needed.
 
           ### Download
-          - [Windows 10/11 installer (64-bit MSI)]($downloads/$prefix.msi) · .NET Framework 4.8
+          - [MSI for 64-bit Windows 10/11]($downloads/$prefix.msi) · .NET Framework 4.8
           - [macOS 11+ app (ZIP)]($downloads/$prefix-macOS.zip) · Intel and Apple silicon
 
           Start with **Nudge only**. Allow local address checks, choose a feed and a limit, then start Pip. On Mac, Accessibility permission is also needed. Save drafts before enabling **Close tab**.
@@ -162,10 +149,6 @@ jobs:
           **Development preview:** Windows is unsigned. macOS is ad-hoc signed, not notarized. Keep OS protections enabled. [Privacy]($root/PRIVACY.md) · [Signing policy]($root/SECURITY.md#code-signing-policy) · [Changes]($root/CHANGELOG.md)
 
           [SHA-256 checksums]($downloads/$checks) · [Corresponding source]($downloads/$prefix-source.zip) · [GPLv3 only]($root/LICENSE) · Commit $GITHUB_SHA"
-          draft=true
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/tags/v0.4.5-preview.1 ]]; then
-            draft=false
-          fi
           gh release create "$GITHUB_REF_NAME" "${assets[@]}" "$checks" \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --draft="$draft" --prerelease --latest=false \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --latest=false \
             --title "Pip Desktop $GITHUB_REF_NAME" --notes "$notes"
