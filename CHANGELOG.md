@@ -1,11 +1,11 @@
 # Pip Desktop changes
 
-## Unreleased · 0.4.5-preview.1
+## 0.4.5-preview.1 · Desktop preview
 
-- Licensed the project under GNU GPL version 3 only. Added a local About and license view, plus license and privacy notices in the Windows installer and Mac app. Reading the license does not require permission to check addresses.
-- Added a Windows settings preview, contribution and private reporting guidance, and an explicit signing policy. Added native Mac matcher and timer tests and verification of the unpacked packages.
-- Added version-checked Windows and universal Mac builds, Git source archives and SHA-256 manifests. CI can create a draft only on an explicit manual request for the matching annotated tag. No automatic publication or publisher signing.
-- Local verification: 402 offline Windows checks and an extracted MSI payload comparison. Mac cross-compilation is not a native build or runtime test. GitHub-hosted runs, live browser behavior and clean installation/upgrade tests still need review.
+- Downloadable preview for 64-bit Windows and Intel or Apple silicon Macs. Start with Nudge only. Close tab is a separate choice each time you launch Pip.
+- Added GPLv3-only licensing, an offline About and license view, and packaged privacy notices. No new browser permissions.
+- Added native Mac tests, universal app verification, Windows installer payload checks, Git source archives and SHA-256 checksums. Corrected the order of the Mac architecture check.
+- The Windows and Mac CI builds passed on the merged application code. Offline checks do not verify live accounts, every browser layout or clean-machine installation. This preview is not publisher-signed or notarized.
 
 ## Previous development preview · 0.4.4-dev
 

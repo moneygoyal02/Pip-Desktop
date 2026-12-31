@@ -14,6 +14,8 @@ There is no established production support window yet. Review focuses on the lat
 
 Acknowledge reports privately. Reproduce only in isolated test profiles. Stop distribution of affected builds, document the scope, add a regression test, review the fix and coordinate disclosure before publishing details. If a package changes unexpectedly, preserve the original evidence and investigate before rebuilding. Never replace an existing version in place.
 
-## Before installing
+## Code signing policy
 
-The Windows build is unsigned. The Mac build has an ad-hoc signature only, without Apple notarization. Check the [signing policy](README.md#code-signing-policy) and [permissions](PRIVACY.md). Keep OS protections on. A matching checksum does not establish who built an app. Only grant Accessibility to software you trust.
+Preview downloads are for testing. Windows executables and installers are **unsigned**. The universal Mac app carries an **ad-hoc** signature, not an Apple Developer ID signature or notarization. Do not disable OS protections to run a preview. Only grant [Accessibility](PRIVACY.md) to builds you trust.
+
+Each public preview needs a maintainer’s approval. Review the source, workflow, requested permissions and native test results. Builds do not have access to publisher signing keys. Use the source and SHA-256 manifest attached to the same release as the installer. A matching checksum shows that the file matches that manifest, not who built it. No signing service or platform vendor endorses these builds.

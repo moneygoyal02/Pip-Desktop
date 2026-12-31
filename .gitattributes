@@ -4,6 +4,7 @@
 *.ps1 text eol=lf
 *.txt text eol=lf
 *.png binary
+*.gif binary
 *.bmp binary
 *.icns binary
 *.ico binary

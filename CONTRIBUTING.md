@@ -9,9 +9,33 @@ Small fixes, test cases and documentation are welcome. Read [Privacy](PRIVACY.md
 - Use synthetic test addresses and disposable tabs. Never commit user settings, real browsing data, raw traces, screenshots of accounts, build products, signing material or credentials. Review untracked files as well as the diff. Submit only work you can license under [GPL-3.0-only](LICENSE); retain notices and identify third-party sources and terms.
 - Keep shared feed expressions and artwork in `source/Shared`, the C# / WPF app in `source/Windows`, the Objective-C / AppKit app in `source/Mac`, and offline tests in `source/Tests`. The declarations in `cross-reference` are for link checks only. Native Mac builds use the Apple SDK.
 
+## Build and test
+
+Use a clean source checkout. The scripts build locally; they do not install Pip, launch a browser or prompt for browser access.
+
+**Windows** — Windows PowerShell and .NET Framework 4.8. To compile the local app and run the offline checks without packaging:
+
+```powershell
+.\BuildWindows.ps1 -CheckOnly
+```
+
+Run the resulting `Pip.exe` if you want to test it. To also make and inspect a per-user MSI, use the [WiX 3.14.1 binaries](https://github.com/wixtoolset/wix3/releases/tag/wix3141rtm) and point `-WixBin` at the extracted tools outside the checkout. The example uses a sibling directory. The [workflow](.github/workflows/preview.yml) pins the archive checksum.
+
+```powershell
+.\BuildWindows.ps1 -WixBin (Resolve-Path ..\wix314).Path
+```
+
+**macOS** — use a Mac with Apple Command Line Tools. This runs the native policy checks, builds for both architectures and checks the archived app. A cross-compile is not a native test.
+
+```bash
+bash ./BuildMac.sh
+```
+
+Packages go into `release/`. Use separate clean build directories for each revision.
+
 ## Tests
 
-Follow the [native build instructions](README.md#build-and-test). Windows `-CheckOnly` compiles the app and runs offline checks without WiX. The packaging path runs those tests too, then extracts the MSI and compares the program, license and privacy text byte for byte. The per-user ICE91 notice is expected. The Mac script runs the Objective-C tests on the host, builds Intel and Apple silicon slices, verifies the local signature and rechecks the unpacked archive. Do not treat one OS as evidence for the other.
+Windows `-CheckOnly` compiles the app and runs offline checks without WiX. The packaging path runs those tests too, then extracts the MSI and compares the program, license and privacy text byte for byte. The per-user ICE91 notice is expected. The Mac script runs the Objective-C tests on the host, builds Intel and Apple silicon slices, verifies the local signature and rechecks the unpacked archive. Do not treat one OS as evidence for the other.
 
 For a browser or permissions change, report OS and browser versions, language, layout, display scale, tested modes and any missing coverage. Use disposable profiles on both platforms. These are manual checks, not claims about the current build:
 
@@ -25,14 +49,14 @@ For a browser or permissions change, report OS and browser versions, language, l
 
 1. Before public access, review rights to all code and artwork, the **full Git history** for private material, notices and author attribution. Enable and test GitHub private vulnerability reporting and verify the link in the security policy. Require MFA for maintainers, protect the default branch and version tags, and require independent review of workflow and build changes. Keep action references pinned to full upstream commit IDs. Verify tool hashes against the official release when updating them.
 2. Choose a new `MAJOR.MINOR.PATCH-preview.N` in `VERSION`. Align Windows assembly, file and informational versions, the WiX product version, and Mac `PipVersion` and `CFBundleShortVersionString`. Increment `CFBundleVersion`. **Every newly distributed MSI needs a higher numeric product version**; a suffix alone does not distinguish upgrades. Update the changelog, privacy scope, documentation and any screenshots. Commit the reviewed changes before packaging.
-3. In a clean checkout, run the native builds. The [Preview builds workflow](.github/workflows/preview.yml) runs on pushes, pull requests and manual dispatch. Ordinary runs have read-only repository access. The native packages are intermediates, not public releases. The assembly job requires both platforms and bundles corresponding source from Git and a SHA-256 manifest. Download and check the combined `preview-<commit>` artifact; do not distribute loose build intermediates.
+3. In a clean checkout, run the native builds. The [Preview builds workflow](.github/workflows/preview.yml) runs on pushes, pull requests and manual dispatch. Ordinary branch and pull request runs have read-only repository access. The native packages are intermediates, not public releases. The assembly job requires both platforms and bundles corresponding source from Git and a SHA-256 manifest. Download and check the combined `preview-<commit>` artifact; do not distribute loose build intermediates.
 4. For local review, use Git and Python 3.10+ with only the standard library. Put the same revision’s native packages in `release/`, then run `python3 tools/prepare_preview.py`. With only an inspected Windows MSI, use `python tools/prepare_preview.py --windows-only` instead. That is a separate local check, **not** a release. Use fresh build folders for separate runs. The tool never overwrites an archive or checksum file. It checks the source ZIP against the checkout; it cannot establish the origin of an arbitrary installer.
-5. After review and a merge to the default branch, an authorized maintainer may create and push a new **annotated** tag named `v` followed by the full `VERSION` at the approved commit. Never move tags. The workflow must already be on the default branch. For a draft only, manually dispatch **Preview builds** at that tag with `draft` set to true. With GitHub CLI, use `gh workflow run preview.yml --ref <existing-annotated-tag> -f draft=true`, replacing the placeholder. A push, including a tag push, cannot create a release. Only the manual draft job gets repository write access; it does not run checked-out code.
+5. After review and a merge to the default branch, an authorized maintainer may create and push a new **annotated** tag named `v` followed by the full `VERSION` at the approved commit. Never move tags. The workflow must already be on the default branch. For a draft only, manually dispatch **Preview builds** at that tag with `draft` set to true. With GitHub CLI, use `gh workflow run preview.yml --ref <existing-annotated-tag> -f draft=true`, replacing the placeholder. Ordinary pushes and pull requests cannot publish. For this first release only, the owner can authorize `v0.4.5-preview.1` by its exact annotated tag message on the tip of main. The application and build inputs must match the reviewed merge `ed1ed2a`, both native builds and packaging must pass, and only the release job gets repository write access. It does not run checked-out code. No other version has this publication permission.
 6. Inspect the unpublished draft, tag target, source, tests, platform limitations and notes. Verify each file against the manifest. On Linux use `sha256sum --check` with the manifest, on Mac `shasum -a 256 -c`, or compare each Windows `Get-FileHash -Algorithm SHA256` result. Keep the reviewed source, license, build scripts and checksum manifest available alongside the exact binaries. A hash is not proof of authorship. Publication is a separate human decision.
 
 ### Signing is a separate gate
 
-This workflow does **not** use signing credentials. Do not call these packages trusted or notarized. Follow the [code signing policy](README.md#code-signing-policy). Before using a publisher identity, document the people and approval roles, require MFA and manual authorization, and test clean installations. Consider the [SignPath Foundation terms](https://signpath.org/terms) only after the project has a public track record and meets its requirements. Do not claim participation or display attribution before acceptance. Apple Developer ID signing and notarization require a separate process. If any bytes change during signing or stapling, validate the final packages and generate **new checksums from those final bytes** before distribution.
+This workflow does **not** use signing credentials. Do not call these packages trusted or notarized. Follow the [code signing policy](SECURITY.md#code-signing-policy). Before using a publisher identity, document the people and approval roles, require MFA and manual authorization, and test clean installations. Consider the [SignPath Foundation terms](https://signpath.org/terms) only after the project has a public track record and meets its requirements. Do not claim participation or display attribution before acceptance. Apple Developer ID signing and notarization require a separate process. If any bytes change during signing or stapling, validate the final packages and generate **new checksums from those final bytes** before distribution.
 
 ### History
 
