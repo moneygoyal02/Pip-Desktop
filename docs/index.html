@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fffcf4">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; base-uri 'none'; script-src 'sha256-YZ2pfsvBjFctEMk3Lia+voA9AoCjWRsQZU0Kkgnly5U='; style-src 'unsafe-inline'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; base-uri 'none'; script-src 'sha256-Mfw2FtwClI2tSqA9rmbyFFy6aMcHWOT3tKhB88JV02c='; style-src 'unsafe-inline'; form-action 'none'">
   <title>Pip Desktop — a local focus timer for social feeds</title>
   <meta name="description" content="A little bird walks across your tab bar when your time is up. Choose a reminder or close the feed. Free for Windows and macOS, with no browser extension.">
   <meta property="og:title" content="Pip Desktop — a local focus timer for social feeds">
@@ -215,6 +215,62 @@
       .download { grid-template-columns: 1fr; }
       .switch button, .demo-button { padding-inline: 8px; }
     }
+    .playback { display: flex; gap: 8px; }
+    .playback .demo-button { justify-content: center; min-width: 44px; padding: 10px; }
+    .playback #play-toggle { min-width: 112px; }
+    .demo-button:disabled { opacity: .6; cursor: default; }
+    .demo-button:disabled:hover { background: transparent; }
+    @media (max-width: 520px) {
+      .playback { gap: 5px; }
+      .playback #play-toggle { min-width: 44px; }
+      #demo-label { display: none; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      /* The illustration and the walker share the same pause and visibility gates. */
+      .sky .halo { transform-box: fill-box; transform-origin: center; animation: glow 5.8s ease-in-out infinite; }
+      .sky .cloud { animation: drift 11s ease-in-out -3s infinite alternate; }
+      .sky .cloud.far { animation-duration: 15s; animation-delay: -17s; }
+      .sky .cloud.near { animation-duration: 8s; animation-delay: -4s; }
+      .sky .flock { animation: glide 9s ease-in-out -2s infinite alternate; }
+      .sky .twinkle { animation: twinkle 4.8s ease-in-out infinite; }
+      .sky .twinkle.late { animation-delay: -2.6s; }
+      .sky .ripple { animation: shimmer 4s ease-in-out infinite alternate; }
+      .sky .heart { transform-box: fill-box; transform-origin: center; animation: beat 6.7s ease-out infinite; }
+      .sky .plant { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 2.6s ease-in-out infinite alternate; }
+      .playground:not(.playing) .sky .ambient { animation-play-state: paused; }
+      @keyframes drift { from { transform: translateX(-14px); } to { transform: translateX(19px); } }
+      @keyframes glow { 50% { transform: scale(1.14); opacity: .17; } }
+      @keyframes glide { from { transform: translate(-30px, 5px); } to { transform: translate(24px, -7px); } }
+      @keyframes twinkle { 0%, 100% { opacity: .24; } 40%, 56% { opacity: 1; } }
+      @keyframes shimmer { from { transform: translateX(-6px); opacity: .45; } to { transform: translateX(5px); opacity: 1; } }
+      @keyframes beat { 0%, 53%, 67%, 100% { transform: scale(1); } 58% { transform: scale(1.24); } 61% { transform: scale(.95); } 64% { transform: scale(1.12); } }
+      @keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+
+      /* One-shot page accents never hide content when JavaScript is unavailable. */
+      h1 em svg { transform-origin: left; animation: mark .73s .14s cubic-bezier(.2,.65,.25,1) backwards; }
+      .wordmark .mascot, .feedback.arrive .mascot { animation: hello .76s .2s ease-out; }
+      .wordmark:is(:hover,:focus-visible) .mascot, .feedback:hover .mascot { animation: hop .57s ease-out; }
+      .download:is(:hover,:focus-visible) .arr { animation: drop .48s ease-out; }
+      .links a svg, .feedback-link svg, .small-link svg { transition: transform .2s; }
+      :is(.links a, .feedback-link, .small-link):is(:hover,:focus-visible) svg { transform: translate(2px, -2px); }
+      .switch button { transition: background-color .17s, color .17s; }
+      #replay:is(:hover,:focus-visible) svg { animation: spin .46s ease-out; }
+      .feed-name.arrive i { animation: hello .54s var(--delay, 0ms) ease-out backwards; }
+      .faq details[open] p { animation: lift .28s ease-out; }
+      .steps li.arrive, .intro.arrive, .feedback.arrive h2 { animation: lift .56s var(--delay, 0ms) ease-out backwards; }
+      .steps li:nth-child(2), .feed-name:nth-child(3) { --delay: 80ms; }
+      .steps li:nth-child(3), .feed-name:nth-child(4) { --delay: 160ms; }
+      .feed-name:nth-child(5) { --delay: 240ms; }
+      .feed-name:nth-child(6) { --delay: 320ms; }
+      @keyframes mark { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+      @keyframes hello { 0% { transform: scale(.88); } 37% { transform: translateY(-6px) rotate(-7deg); } 72% { transform: translateY(1px) rotate(4deg); } }
+      @keyframes hop { 33% { transform: translateY(-7px) rotate(8deg); } 66% { transform: translateY(0) scale(1.05,.95); } }
+      @keyframes drop { 45% { transform: translateY(4px); } 77% { transform: translateY(-1px); } }
+      @keyframes spin { from { transform: rotate(0); } to { transform: rotate(-360deg); } }
+      @keyframes lift { from { opacity: .45; transform: translateY(9px); } }
+      body.motion-paused :not(.ambient) { animation: none !important; transition: none !important; }
+      body.motion-paused .download:hover, body.motion-paused a svg { transform: none; }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
       .download:hover { transform: none; }
@@ -279,17 +335,18 @@
             </g>
           </defs>
           <rect width="700" height="472" fill="url(#day)"/>
+          <circle class="ambient halo" cx="579" cy="91" r="73" fill="#fff4b3" opacity=".35"/>
           <circle cx="579" cy="91" r="64" fill="#fff2a9"/>
           <g fill="#fffdf4">
-            <use href="#cloud" transform="translate(22 22) scale(.96)"/>
-            <use href="#cloud" transform="translate(589 37) scale(.82)"/>
-            <use href="#cloud" transform="translate(401 30) scale(.49)"/>
-            <use href="#glint" transform="translate(177 51) scale(.8)"/>
-            <use href="#glint" transform="translate(485 26) scale(.59)"/>
-            <use href="#glint" transform="translate(19 255) scale(.7)"/>
-            <use href="#glint" transform="translate(679 199) scale(.8)"/>
+            <g class="ambient cloud"><use href="#cloud" transform="translate(22 22) scale(.96)"/></g>
+            <g class="ambient cloud far"><use href="#cloud" transform="translate(589 37) scale(.82)"/></g>
+            <g class="ambient cloud near"><use href="#cloud" transform="translate(401 30) scale(.49)"/></g>
+            <use class="ambient twinkle" href="#glint" transform="translate(177 51) scale(.8)"/>
+            <use class="ambient twinkle late" href="#glint" transform="translate(485 26) scale(.59)"/>
+            <use class="ambient twinkle late" href="#glint" transform="translate(19 255) scale(.7)"/>
+            <use class="ambient twinkle" href="#glint" transform="translate(679 199) scale(.8)"/>
           </g>
-          <path d="M344 49q8-8 16 3 0-11 13-13m-47 18q5-5 10 2 1-8 9-8" stroke="#23625a" stroke-linecap="round" stroke-width="2.7" fill="none"/>
+          <path class="ambient flock" d="M344 49q8-8 16 3 0-11 13-13m-47 18q5-5 10 2 1-8 9-8" stroke="#23625a" stroke-linecap="round" stroke-width="2.7" fill="none"/>
           <path d="M0 180q145 22 255 157Q455 256 700 248V472H0Z" fill="#84ceb0"/>
           <path d="M0 263Q182 273 341 374Q522 267 700 287V472H0Z" fill="#4daa89"/>
           <path d="M0 365q234 63 403 34Q595 373 700 317V472H0Z" fill="#24846d"/>
@@ -354,8 +411,8 @@
                   <path fill="#449d84" d="M0 51 35 68 66 60 119 92 155 85 185 60 193 65 202 58 230 76 272 60 304 70V129H0Z"/>
                   <path fill="#267c68" d="M0 87Q44 80 146 111Q220 79 304 91V147H0Z"/>
                   <path fill="#99dfcd" d="M0 103H304V174H0Z"/>
-                  <path d="M199 109h31m-45 8h56m-37 7h29m-65 9h54m-35 8h63m-45 8h23" stroke="#fff5b0" stroke-linecap="round" stroke-width="2.7"/>
-                  <g fill="#11574c"><use href="#pine" transform="translate(41 45) scale(1.64)"/><use href="#pine" transform="translate(18 76)"/><use href="#pine" transform="translate(88 79) scale(.97)"/><use href="#pine" transform="translate(66 69) scale(1.1)"/><use href="#pine" transform="translate(111 94) scale(.72)"/><use href="#pine" transform="translate(282 72) scale(1.07)"/><use href="#pine" transform="translate(298 57) scale(1.32)"/><use href="#pine" transform="translate(262 95) scale(.61)"/>
+                  <path class="ambient ripple" d="M199 109h31m-45 8h56m-37 7h29m-65 9h54m-35 8h63m-45 8h23" stroke="#fff5b0" stroke-linecap="round" stroke-width="2.7"/>
+                  <g fill="#11574c"><use href="#pine" transform="translate(41 45) scale(1.64)"/><use href="#pine" transform="translate(18 76)"/><use href="#pine" transform="translate(88 79) scale(.97)"/><use href="#pine" transform="translate(66 69) scale(1.1)"/><use href="#pine" transform="translate(111 94) scale(.72)"/><use href="#pine" transform="translate(282 72) scale(1.07)"/><use href="#pine" transform="translate(298 57) scale(1.32)"/><use href="#pine" transform="translate(262 95) scale(.61)"/></g>
                   <path fill="#104e46" d="M0 98Q60 107 111 127Q206 135 106 144L0 155ZM304 111Q253 126 236 127Q250 132 304 134Z"/>
                   <path fill="#103b38" d="M0 126Q101 128 185 153Q235 160 304 134V175H0Z"/>
                 </svg>
@@ -367,7 +424,7 @@
                 <path d="M393 255H612" stroke="#d9e5da"/>
                 <text x="393" y="286" font-size="18" font-weight="500">Sunrise at the lake.</text>
                 <text x="393" y="310" font-size="15.5" fill="#14775d">#weekend  #slowdays</text>
-                <path fill="#f6544e" d="M405 344c-9-11-20 2 0 14 20-12 9-25 0-14Z"/>
+                <path class="ambient heart" fill="#f6544e" d="M405 344c-9-11-20 2 0 14 20-12 9-25 0-14Z"/>
                 <g stroke="#103c38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
                   <path d="M428 356l2-5a8 8 0 1 1 4 5l-6 1ZM457 341h19l-7 17-4-10-8-7Zm9 7 9-7M595 341h13v17l-6-5-7 5Z"/>
                 </g>
@@ -388,7 +445,7 @@
                 <rect x="113" y="346" width="17" height="17" rx="4"/>
               </g>
               <ellipse cx="520" cy="364" rx="88" ry="9" fill="#e4eee0"/>
-              <g stroke="#173b35" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
+              <g class="ambient plant" stroke="#173b35" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
                 <path d="M520 307Q512 275 529 245M518 292l-13-21" fill="none"/>
                 <path d="M519 263Q490 224 572 211Q568 258 519 263Z" fill="#42b499"/>
                 <path d="M513 282Q466 289 447 240Q512 237 513 282Z" fill="#82daa7"/>
@@ -396,10 +453,10 @@
                 <path d="M477 303H561L550 359H489Z" fill="#ff935e"/>
                 <rect x="473" y="296" width="92" height="14" rx="5" fill="#ffba7f"/>
                 <path d="M511 337q8 9 16 0" fill="none"/>
+                <g stroke="none" fill="#173b35"><circle cx="506" cy="329" r="4"/><circle cx="533" cy="329" r="4"/></g>
               </g>
-              <circle cx="506" cy="329" r="4"/><circle cx="533" cy="329" r="4"/>
-              <use href="#glint" transform="translate(457 297) scale(.73)" fill="#ff9d32"/>
-              <use href="#glint" transform="translate(593 321) scale(.94)" fill="#ff9d32"/>
+              <use class="ambient twinkle" href="#glint" transform="translate(457 297) scale(.73)" fill="#ff9d32"/>
+              <use class="ambient twinkle late" href="#glint" transform="translate(593 321) scale(.94)" fill="#ff9d32"/>
             </g>
           </g>
           <rect x="40" y="77" width="620" height="322" rx="20" fill="none" stroke="#103c38" stroke-width="2.6"/>
@@ -412,14 +469,32 @@
               <text id="digit" y="5.4" font-size="16" text-anchor="middle" font-weight="800" fill="white">✓</text>
             </g>
           </g>
-          <use href="#glint" id="spark" transform="translate(308 94)" fill="#ff9a30" opacity="0"/>
+          <g id="spark" opacity="0" fill="#ff9939" stroke-linecap="round">
+            <circle id="wave" r="19" fill="none" stroke="#eea13b" stroke-width="2.8"/>
+            <use href="#glint" transform="translate(7 -21) scale(.96)"/>
+            <use href="#glint" transform="translate(24 -3) scale(.62)"/>
+            <use href="#glint" transform="translate(-13 -18) scale(.42)" fill="#ffee86"/>
+          </g>
         </svg>
         <div class="try" id="try-modes" hidden>
           <div class="switch" role="group" aria-label="Select a demo mode">
             <button type="button" data-mode="nudge" aria-pressed="true">Nudge only</button>
             <button type="button" data-mode="close" aria-pressed="false">Close tab</button>
           </div>
-          <button type="button" class="demo-button" id="replay"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4v6.5h6M4 10a8.6 8.6 0 1 1 1 6"/></svg><span id="demo-label">Play demo</span></button>
+          <div class="playback" id="playback" role="group" aria-label="Animation controls">
+            <button type="button" class="demo-button" id="play-toggle" aria-label="Pause animations" title="Pause animations">
+              <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">
+                <path id="pause-icon" d="M4 3h4v14H4zm8 0h4v14h-4z"/>
+                <path id="play-icon" d="M5 3 17 10 5 17Z" visibility="hidden"/>
+              </svg>
+              <span id="demo-label">Pause</span>
+            </button>
+            <button type="button" class="demo-button" id="replay" aria-label="Restart demo" title="Restart demo">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3.5 4v6.5h6M4 10a8.6 8.6 0 1 1 1 6"/>
+              </svg>
+            </button>
+          </div>
         </div>
         <figcaption id="demo-status" class="demo-caption" role="status">Try either mode. Your real tabs stay open.</figcaption>
       </figure>
@@ -506,104 +581,210 @@
     </nav>
   </footer>
   <script>
-    // Only the illustration changes here. This page never asks for browser access.
+    // The demo is a drawing. No browser tabs or addresses are accessed.
     (() => {
-      const byId = id => document.getElementById(id);
-      const art = byId('sample');
-      const modes = [...art.querySelectorAll('[data-mode]')];
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const limit = value => Math.max(0, Math.min(value, 1));
-      const smooth = value => value * value * (3 - 2 * value);
-      const set = (id, attribute, value) => byId(id).setAttribute(attribute, value);
-      const show = (id, visible) => set(id, 'visibility', visible ? 'visible' : 'hidden');
+      const sample = document.getElementById('sample');
+      const controls = sample.querySelectorAll('[data-mode]');
+      const player = document.querySelector('#setup video');
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      const elements = new Map([...sample.querySelectorAll('[id]')].map(node => [node.id, node]));
+      const get = id => elements.get(id);
+      const set = (id, key, value) => {
+        const node = get(id);
+        if (node.getAttribute(key) !== String(value)) node.setAttribute(key, value);
+      };
+      const visible = (id, on) => set(id, 'visibility', on ? 'visible' : 'hidden');
+      const clamp = n => Math.min(1, Math.max(0, n));
+      const smooth = n => n * n * (3 - 2 * n);
+      const round = n => Math.round(n * 100) / 100;
+      const supportsObserver = 'IntersectionObserver' in window;
+      let inView = !supportsObserver;
+      let manualPause = false;
       let closeMode = false;
-      let frame;
+      let tabPosition = -1;
+
+      // Keep the illustrative countdown at double speed, then give the result time to settle.
+      const approach = 3580;
+      const tapAt = 4000;
+      const turnAt = 4250;
+      const offstage = 5640;
+      const reopenAt = 6820;
+      const loopLength = () => closeMode ? 7520 : 6640;
 
       function changeTab(fraction) {
-        const notes = fraction > 0;
-        const shifted = smooth(fraction) * 205;
+        if (fraction === tabPosition) return;
+        tabPosition = fraction;
+        const shift = round(fraction * 205);
+        const blend = clamp(fraction * 4);
+        const notes = blend >= .5;
+        const color = notes ? '#103c38' : '#fffdf6';
         set('feed-tab', 'opacity', 1 - fraction);
         set('feed-tab', 'transform', `translate(124 134) scale(${1 - fraction} 1)`);
-        set('notes-tab', 'transform', `translate(${329 - shifted} 134)`);
-        set('new-tab', 'transform', `translate(${-shifted} 0)`);
-        set('notes-tab', 'color', notes ? '#103c38' : '#fffdf6');
-        set('notes-tab', 'fill', notes ? '#103c38' : '#fffdf6');
+        set('notes-tab', 'transform', `translate(${329 - shift} 134)`);
+        set('new-tab', 'transform', `translate(${-shift} 0)`);
+        set('notes-tab', 'color', color);
+        set('notes-tab', 'fill', color);
         set('notes-bg', 'fill', notes ? '#fffdf6' : '#345b54');
-        byId('address').textContent = notes ? 'notes.local / project' : 'instagram.com';
-        show('feed-page', !notes);
-        show('notes-page', notes);
+        const address = notes ? 'notes.local / project' : 'instagram.com';
+        if (get('address').textContent !== address) get('address').textContent = address;
+        visible('feed-page', blend < 1);
+        visible('notes-page', blend > 0);
+        set('feed-page', 'opacity', 1 - blend);
+        set('notes-page', 'opacity', blend);
+        set('notes-page', 'transform', `translate(0 ${round(8 * (1 - blend))})`);
       }
 
-      function walk(x, pose, turned = false) {
-        set('bird', 'transform', `translate(${x} 110) scale(${turned ? -1 : 1} 1)`);
-        set('stride', 'x', -96 * pose);
+      function pose(x, y, direction, angle, index) {
+        set('bird', 'transform', `translate(${round(x)} ${round(y)}) rotate(${round(angle)}) scale(${round(direction)} 1)`);
+        set('stride', 'x', -96 * index);
       }
 
-      function finish() {
-        changeTab(closeMode ? 1 : 0);
-        set('tap', 'opacity', 0);
-        set('spark', 'opacity', 0);
-        show('bird', !closeMode);
-        show('indicator', !closeMode);
-        walk(269, 9);
-        byId('demo-status').textContent = closeMode
-          ? 'Pip closed the sample feed. Your real tabs are untouched.'
-          : 'Pip gave a reminder. The sample feed stays open.';
-        byId('demo-label').textContent = 'Replay';
-      }
+      function draw(time) {
+        const closed = smooth(clamp((time - tapAt) / 390));
+        const reopened = smooth(clamp((time - reopenAt) / 460));
+        changeTab(closeMode ? round(closed - reopened) : 0);
+        visible('bird', time < offstage);
+        if (time >= offstage) return;
 
-      function play() {
-        cancelAnimationFrame(frame);
-        const started = performance.now();
-        const destination = closeMode ? 276 : 265;
-        changeTab(0);
-        show('bird', true);
-        show('indicator', true);
+        const advance = clamp(time / approach);
+        const turn = clamp((time - turnAt) / 140);
+        const retreat = clamp((time - turnAt - 75) / (offstage - turnAt - 75));
+        const destination = closeMode ? 270 : 261;
+        const x = 31 + (destination - 31) * advance - (destination + 47) * retreat;
+        const walking = advance < 1 || retreat > 0;
+        const step = time / (retreat > 0 ? 62 : 80);
+        const bob = walking ? 2.4 * Math.abs(Math.sin(step * Math.PI / 4)) : 0;
+        const gesture = Math.sin(Math.PI * clamp((time - 3660) / (closeMode ? 535 : 580)));
+        const peck = closeMode ? gesture : 0;
+        const hop = closeMode ? 0 : gesture;
+        const index = walking ? Math.floor(step) % 8 : gesture > .34 ? 9 : 10;
+        pose(x + 9 * peck, 110 - bob - 14 * hop + peck, 1 - 2 * smooth(turn), 6 * peck - 8 * hop, index);
+        set('bird', 'opacity', round(clamp(time / 170)));
+        visible('indicator', time < (closeMode ? tapAt : turnAt));
+        const label = closeMode ? String(Math.max(1, Math.ceil((tapAt - time) / 500))) : '✓';
+        if (get('digit').textContent !== label) get('digit').textContent = label;
         set('counter', 'fill', closeMode ? '#c6442b' : '#0d765c');
-        set('tap', 'opacity', 0);
-        set('spark', 'opacity', 0);
-        byId('digit').textContent = closeMode ? '8' : '✓';
-        byId('demo-status').textContent = 'Illustration at 2× speed. No access to real tabs.';
-        if (reduce.matches) {
-          finish();
-          return;
+        const bounce = closeMode ? Math.max(0, 1 - (time % 500) / 145) : hop;
+        set('indicator', 'transform', `translate(25 -29) scale(${round(1 + .14 * bounce)})`);
+        set('tap', 'opacity', closeMode ? round(clamp((time - 3230) / 340) * (1 - closed)) : 0);
+
+        // A checkmark pops on a nudge. Only Close tab lights up the ×.
+        const burst = clamp((time - (closeMode ? 3820 : 3700)) / 610);
+        set('spark', 'opacity', round(Math.sin(burst * Math.PI)));
+        if (burst > 0 && burst < 1) {
+          const focus = closeMode ? '303 114' : '281 70';
+          set('wave', 'stroke', closeMode ? '#eda03c' : '#168060');
+          set('spark', 'transform', `translate(${focus}) rotate(${round(21 * burst)}) scale(${round(.5 + burst)})`);
         }
-        function draw(now) {
-          const elapsed = Math.max(0, now - started);
-          if (elapsed >= (closeMode ? 5100 : 3960) || reduce.matches) {
-            finish();
-            return;
-          }
-          if (elapsed < 4000) {
-            const phase = limit(elapsed / 3620);
-            const step = phase < 1 ? Math.floor(elapsed / 77) % 12 : 9;
-            walk(23 + (destination - 23) * phase, step);
-            if (closeMode) {
-              byId('digit').textContent = Math.max(1, Math.ceil((4000 - elapsed) / 500));
-              set('tap', 'opacity', limit((elapsed - 3320) / 310));
-              set('spark', 'opacity', limit((elapsed - 3750) / 118));
-            }
-          } else {
-            const phase = limit((elapsed - 4000) / 1000);
-            changeTab(limit(phase * 2.7));
-            show('indicator', false);
-            set('spark', 'opacity', limit(1 - phase * 3));
-            walk(destination - smooth(phase) * 320, Math.floor(elapsed / 56) % 12, true);
-          }
-          frame = requestAnimationFrame(draw);
-        }
-        frame = requestAnimationFrame(draw);
       }
 
-      for (const button of modes) {
+      // One clock, no stacked replays. The quiet interval between walks needs no frame callbacks.
+      let start = null;
+      let offset = 0;
+      let lastPaint = -Infinity;
+      let frame;
+      let wake;
+      function tick(now) {
+        if (start === null) return;
+        const time = Math.max(0, now - start) % loopLength();
+        const restEnd = closeMode ? reopenAt : loopLength();
+        const resting = time >= offstage && time < restEnd;
+        if (resting || now - lastPaint >= 32) {
+          draw(time);
+          lastPaint = now;
+        }
+        if (resting) {
+          wake = setTimeout(() => { frame = requestAnimationFrame(tick); }, restEnd - time);
+        } else {
+          frame = requestAnimationFrame(tick);
+        }
+      }
+
+      function stop() {
+        if (start !== null) offset = (performance.now() - start) % loopLength();
+        start = null;
+        cancelAnimationFrame(frame);
+        clearTimeout(wake);
+        sample.classList.remove('playing');
+      }
+
+      function sync() {
+        const watchingVideo = !player.paused && !player.ended;
+        const auto = inView && !document.hidden && !manualPause && !reduced.matches && !watchingVideo;
+        document.body.classList.toggle('motion-paused', manualPause);
+        get('playback').hidden = reduced.matches;
+        get('play-toggle').disabled = get('replay').disabled = watchingVideo;
+        const action = manualPause || watchingVideo ? 'Resume' : 'Pause';
+        get('demo-label').textContent = action;
+        set('play-toggle', 'title', action + ' animations');
+        set('play-toggle', 'aria-label', action + ' animations');
+        visible('play-icon', action === 'Resume');
+        visible('pause-icon', action === 'Pause');
+        const description = watchingVideo ? 'Demo paused while the setup video plays.'
+          : manualPause ? 'Animations paused. Your real tabs stay open.'
+          : closeMode ? 'Pip closes only the sample tab, not a real one.'
+          : 'A reminder leaves the sample feed open.';
+        if (get('demo-status').textContent !== description) get('demo-status').textContent = description;
+        if (!auto) {
+          stop();
+        } else if (start === null) {
+          start = performance.now() - offset;
+          lastPaint = -Infinity;
+          sample.classList.add('playing');
+          frame = requestAnimationFrame(tick);
+        }
+      }
+
+      function restart() {
+        stop();
+        offset = 0;
+        if (reduced.matches || manualPause || !player.paused) {
+          // A static result lets visitors compare both options without movement.
+          draw(closeMode ? offstage : approach);
+          set('spark', 'opacity', 0);
+        } else {
+          draw(0);
+        }
+        sync();
+      }
+
+      for (const button of controls) {
         button.addEventListener('click', () => {
-          for (const choice of modes) choice.setAttribute('aria-pressed', String(choice === button));
+          for (const choice of controls) choice.setAttribute('aria-pressed', String(choice === button));
           closeMode = button.dataset.mode === 'close';
-          play();
+          restart();
         });
       }
-      byId('replay').addEventListener('click', play);
-      byId('try-modes').hidden = false;
+      get('play-toggle').addEventListener('click', () => {
+        manualPause = !manualPause;
+        sync();
+      });
+      get('replay').addEventListener('click', () => {
+        manualPause = false;
+        restart();
+      });
+      document.addEventListener('visibilitychange', sync);
+      window.addEventListener('pagehide', stop);
+      window.addEventListener('pageshow', sync);
+      for (const event of ['play', 'pause', 'ended']) player.addEventListener(event, sync);
+      reduced.addEventListener('change', restart);
+      if (supportsObserver) {
+        const viewport = new IntersectionObserver(entries => {
+          for (const entry of entries) {
+            if (entry.target === sample) {
+              inView = entry.isIntersecting && entry.intersectionRatio >= .1;
+              sync();
+            } else if (entry.isIntersecting) {
+              entry.target.classList.add('arrive');
+              viewport.unobserve(entry.target);
+            }
+          }
+        }, {threshold: [0, .1]});
+        viewport.observe(sample);
+        document.querySelectorAll('.feed-name, .steps li, .intro, .feedback').forEach(node => viewport.observe(node));
+      }
+      get('try-modes').hidden = false;
+      restart();
     })();
   </script>
 </body>
